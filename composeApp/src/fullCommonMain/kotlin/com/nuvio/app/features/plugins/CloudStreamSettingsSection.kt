@@ -89,6 +89,7 @@ internal fun CloudStreamSettingsSection() {
     var selectedLanguage by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedType by rememberSaveable { mutableStateOf<String?>(null) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
+    var pluginSettingsMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var bulkInstallMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var isBulkInstalling by remember { mutableStateOf(false) }
     var configuringCs3Plugin by remember { mutableStateOf<CloudStreamPluginItem?>(null) }
@@ -457,8 +458,9 @@ internal fun CloudStreamSettingsSection() {
     val openGenericPluginSettings: suspend (CloudStreamPluginItem) -> Unit = { item ->
         val apis = CloudStreamPlatformRuntime.getCs3PluginApis(item)
         if (apis.isNullOrEmpty()) {
-            message = copy.pluginNoSettings
+            pluginSettingsMessage = copy.pluginNoSettings
         } else {
+            pluginSettingsMessage = null
             configuringCs3Plugin = item
             configuringCs3Apis = apis
         }
@@ -482,6 +484,11 @@ internal fun CloudStreamSettingsSection() {
                 }
             },
         )
+    }
+
+    pluginSettingsMessage?.let {
+        Spacer(Modifier.height(10.dp))
+        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
     val configuringPlugin = configuringCs3Plugin

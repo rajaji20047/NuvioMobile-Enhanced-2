@@ -119,7 +119,19 @@ internal actual object CloudStreamPlatformRuntime {
         val loaded = runCatching {
             withTimeoutOrNull(CS3_SETTINGS_LOAD_TIMEOUT_MS) { loadOrGetPlugin(plugin) }
         }.getOrNull() ?: return null
-        return loaded.providers.map { api ->
+        // Providers registered asynchronously after load() (repository/bootstrap
+        // plugins, e.g. MegaRepo) are absent from the load-time snapshot, so
+        // re-read the live registry before concluding the plugin has none.
+        val providers: List<MainAPI> = loaded.providers.ifEmpty {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    APIHolder.allProviders
+                        .filter { it.sourcePlugin == loaded.path }
+                        .distinct()
+                }
+            }.getOrDefault(emptyList())
+        }
+        return providers.map { api ->
             Cs3PluginApi(className = api.javaClass.name, displayName = api.name)
         }
     }
