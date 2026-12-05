@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.CollectionsBookmark
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -61,6 +64,14 @@ internal sealed class SettingsSearchTarget {
     object SwitchProfile : SettingsSearchTarget()
     object CheckForUpdates : SettingsSearchTarget()
 }
+
+internal val SettingsSearchTarget.icon: ImageVector
+    get() = when (this) {
+        is SettingsSearchTarget.Page -> page.icon
+        SettingsSearchTarget.Collections -> Icons.Default.CollectionsBookmark
+        SettingsSearchTarget.SwitchProfile -> Icons.Default.People
+        SettingsSearchTarget.CheckForUpdates -> Icons.Default.CloudDownload
+    }
 
 internal data class SettingsSearchEntry(
     val key: String,
