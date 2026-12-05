@@ -110,7 +110,6 @@ object PlayerStreamsRepository {
         episode: Int? = null,
         searchTitle: String? = null,
         forceRefresh: Boolean = false,
-        parentMetaId: String? = null,
     ) {
         fetchStreams(
             type = type,
@@ -121,7 +120,6 @@ object PlayerStreamsRepository {
             episode = episode,
             searchTitle = searchTitle,
             forceRefresh = forceRefresh,
-            parentMetaId = parentMetaId,
             stateFlow = _sourceState,
             requestKeyHolder = { sourceRequestKey },
             setRequestKey = { sourceRequestKey = it },
@@ -139,7 +137,6 @@ object PlayerStreamsRepository {
         episode: Int? = null,
         searchTitle: String? = null,
         forceRefresh: Boolean = false,
-        parentMetaId: String? = null,
     ) {
         fetchStreams(
             type = type,
@@ -150,7 +147,6 @@ object PlayerStreamsRepository {
             episode = episode,
             searchTitle = searchTitle,
             forceRefresh = forceRefresh,
-            parentMetaId = parentMetaId,
             stateFlow = _episodeStreamsState,
             requestKeyHolder = { episodeStreamsRequestKey },
             setRequestKey = { episodeStreamsRequestKey = it },
@@ -267,7 +263,6 @@ object PlayerStreamsRepository {
         episode: Int?,
         searchTitle: String? = null,
         forceRefresh: Boolean,
-        parentMetaId: String?,
         stateFlow: MutableStateFlow<StreamsUiState>,
         requestKeyHolder: () -> String?,
         setRequestKey: (String?) -> Unit,

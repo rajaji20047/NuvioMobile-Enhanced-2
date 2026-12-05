@@ -10,10 +10,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.settings.LegacyPlayerButtonsEditorContent
+import com.nuvio.app.features.settings.NuvioEnhancedSettingsRepository
 import com.nuvio.app.features.settings.PlayerToolbarEditorContent
 import com.nuvio.app.features.settings.labelRes
 import nuvio.composeapp.generated.resources.Res
@@ -31,6 +35,30 @@ internal fun PlayerToolbarSidePanel(
     onLayoutChange: (PlayerToolbarLayout) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    // Buttons hidden by Nuvio Enhanced "Hide player buttons" toggles are not
+    // listed at all: they are gone from the player, so showing them here
+    // would lie about what the layout controls. Same as
+    // PlayerToolbarSettingsDialog; display-only, the layout keeps their
+    // saved position.
+    val enhancedSettings by remember {
+        NuvioEnhancedSettingsRepository.ensureLoaded()
+        NuvioEnhancedSettingsRepository.uiState
+    }.collectAsStateWithLifecycle()
+    val hiddenByEnhanced = buildSet {
+        if (enhancedSettings.hidePlayerWatchParty) add(PlayerToolbarButton.WATCH_PARTY)
+        if (enhancedSettings.hidePlayerPip) add(PlayerToolbarButton.PICTURE_IN_PICTURE)
+        if (enhancedSettings.hidePlayerSpeed) add(PlayerToolbarButton.SPEED)
+        if (enhancedSettings.hidePlayerResizeMode) add(PlayerToolbarButton.RESIZE)
+        if (enhancedSettings.hidePlayerEngineSwitch) add(PlayerToolbarButton.SWITCH_ENGINE)
+        if (enhancedSettings.hidePlayerShuffle) add(PlayerToolbarButton.SHUFFLE)
+        if (enhancedSettings.hidePlayerOrientation) add(PlayerToolbarButton.ORIENTATION)
+        if (enhancedSettings.hidePlayerCast) add(PlayerToolbarButton.CAST)
+        if (enhancedSettings.hidePlayerRating) add(PlayerToolbarButton.RATE)
+        if (enhancedSettings.hidePlayerExternalPlayer) add(PlayerToolbarButton.EXTERNAL_PLAYER)
+        if (enhancedSettings.hidePlayerInfo) add(PlayerToolbarButton.PLAYBACK_INFO)
+        if (enhancedSettings.hidePlayerVideoSettings) add(PlayerToolbarButton.VIDEO_SETTINGS)
+        if (enhancedSettings.hidePlayerSubmitIntro) add(PlayerToolbarButton.SUBMIT_INTRO)
+    }
     PlayerSidePanel(
         visible = visible,
         onDismiss = onDismiss,
@@ -57,6 +85,7 @@ internal fun PlayerToolbarSidePanel(
             )
             PlayerToolbarEditorContent(
                 layout = layout,
+                hiddenButtons = hiddenByEnhanced,
                 onLayoutChange = onLayoutChange,
                 modifier = Modifier
                     .fillMaxWidth()

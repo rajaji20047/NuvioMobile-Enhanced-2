@@ -983,6 +983,7 @@ internal fun settingsSearchEntries(
             key = "usenet",
             title = stringResource(Res.string.compose_settings_page_usenet),
             description = stringResource(Res.string.settings_integrations_usenet_description),
+            icon = Icons.Rounded.Dns,
         )
     }
     val tmdbModulesSection = stringResource(Res.string.settings_tmdb_section_modules)
@@ -1135,6 +1136,7 @@ private data class PlaybackSearchRow(
     val title: String,
     val description: String = "",
     val sectionOverride: String? = null,
+    val page: SettingsPage? = null,
 )
 
 private fun addPlaybackRows(
@@ -1155,12 +1157,12 @@ private fun addPlaybackRows(
 ) {
     rows.forEach { row ->
         addRow(
-            SettingsPage.Playback,
+            row.page ?: SettingsPage.Playback,
             "playback-${row.key}",
             row.title,
             row.description,
             pageLabel,
-            section,
+            row.sectionOverride ?: section,
             "",
             icon,
         )
