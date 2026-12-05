@@ -113,6 +113,7 @@ internal fun NavigationBarPreview(
                 TabletFloatingTopBar(
                     selectedTab = previewTabs[selectedIndex],
                     showLiveTv = false,
+                    showDownloads = true,
                     onTabSelected = { tab -> previewTabs.indexOf(tab).takeIf { it >= 0 }?.let { selectedIndex = it } },
                     onProfileSelected = {},
                     onAddProfileRequested = {},

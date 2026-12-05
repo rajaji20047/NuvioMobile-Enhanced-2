@@ -53,7 +53,7 @@ object LiveTvRepository {
             lastWatchedChannelId = LiveTvStorage.loadLastWatchedChannelId(),
             recentChannelIds = loadRecentChannelIds(),
             isChannelGridEnabled = LiveTvStorage.loadChannelViewMode() == "grid",
-            isNavigationEnabled = LiveTvStorage.loadNavigationEnabled() ?: true,
+            isNavigationEnabled = LiveTvStorage.loadNavigationEnabled() ?: false,
             epgSources = decodeEpgSources(LiveTvStorage.loadEpgSourcesBlob().orEmpty()),
             isEpgAutoDetectEnabled = LiveTvStorage.loadEpgAutoDetectEnabled() ?: true,
         )

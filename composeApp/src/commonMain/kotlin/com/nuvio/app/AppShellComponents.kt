@@ -304,6 +304,7 @@ internal fun AppTabHost(
 internal fun TabletFloatingTopBar(
     selectedTab: AppScreenTab,
     showLiveTv: Boolean,
+    showDownloads: Boolean,
     onTabSelected: (AppScreenTab) -> Unit,
     onProfileSelected: (NuvioProfile) -> Unit,
     onAddProfileRequested: () -> Unit,
@@ -381,23 +382,25 @@ internal fun TabletFloatingTopBar(
                         )
                     },
                 )
-                TabletTopPillItem(
-                    label = stringResource(Res.string.compose_nav_downloads),
-                    selected = selectedTab == AppScreenTab.Downloads,
-                    onClick = { onTabSelected(AppScreenTab.Downloads) },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Rounded.Download,
-                            contentDescription = stringResource(Res.string.compose_nav_downloads),
-                            modifier = Modifier.size(NuvioTokens.Space.s18),
-                            tint = if (selectedTab == AppScreenTab.Downloads) {
-                                tokens.colors.textPrimary
-                            } else {
-                                tokens.colors.textMuted
-                            },
-                        )
-                    },
-                )
+                if (showDownloads) {
+                    TabletTopPillItem(
+                        label = stringResource(Res.string.compose_nav_downloads),
+                        selected = selectedTab == AppScreenTab.Downloads,
+                        onClick = { onTabSelected(AppScreenTab.Downloads) },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Download,
+                                contentDescription = stringResource(Res.string.compose_nav_downloads),
+                                modifier = Modifier.size(NuvioTokens.Space.s18),
+                                tint = if (selectedTab == AppScreenTab.Downloads) {
+                                    tokens.colors.textPrimary
+                                } else {
+                                    tokens.colors.textMuted
+                                },
+                            )
+                        },
+                    )
+                }
                 if (showLiveTv) {
                     TabletTopPillItem(
                         label = stringResource(Res.string.compose_nav_live_tv),

@@ -73,6 +73,7 @@ internal fun MainTabsDestination(
     liquidGlassNativeTabBarSupported: Boolean,
     liquidGlassNativeTabBarEnabled: Boolean,
     showLiveTvInNavigation: Boolean,
+    showDownloadsInNavigation: Boolean,
     requests: AppTabRequests,
     state: AppTabState,
     actions: (isTabletLayout: Boolean) -> AppTabActions,
@@ -113,6 +114,7 @@ internal fun MainTabsDestination(
         val floatingNavigationItems = mainFloatingNavigationItems(
             highlightedTab = highlightedTab,
             showLiveTv = showLiveTvInNavigation,
+            showDownloads = showDownloadsInNavigation,
             onTabSelected = onTabSelected,
             onProfileSelected = onProfileSelected,
             onAddProfileRequested = onAddProfileRequested,
@@ -131,6 +133,7 @@ internal fun MainTabsDestination(
                     MainClassicNavigationBar(
                         highlightedTab = highlightedTab,
                         showLiveTv = showLiveTvInNavigation,
+                        showDownloads = showDownloadsInNavigation,
                         onTabSelected = onTabSelected,
                         onProfileSelected = onProfileSelected,
                         onAddProfileRequested = onAddProfileRequested,
@@ -176,6 +179,7 @@ internal fun MainTabsDestination(
                     TabletFloatingTopBar(
                         selectedTab = highlightedTab,
                         showLiveTv = showLiveTvInNavigation,
+                        showDownloads = showDownloadsInNavigation,
                         onTabSelected = onTabSelected,
                         onProfileSelected = onProfileSelected,
                         onAddProfileRequested = onAddProfileRequested,
@@ -250,6 +254,7 @@ private fun MainFloatingNavigationBar(
 internal fun mainFloatingNavigationItems(
     highlightedTab: AppScreenTab,
     showLiveTv: Boolean,
+    showDownloads: Boolean,
     onTabSelected: (AppScreenTab) -> Unit,
     onProfileSelected: (NuvioProfile) -> Unit,
     onAddProfileRequested: () -> Unit,
@@ -280,14 +285,16 @@ internal fun mainFloatingNavigationItems(
             label = stringResource(Res.string.compose_nav_library),
         ),
     )
-    add(
-        FloatingNavigationItem(
-            selected = highlightedTab == AppScreenTab.Downloads,
-            onClick = { onTabSelected(AppScreenTab.Downloads) },
-            icon = Icons.Rounded.Download,
-            label = stringResource(Res.string.compose_nav_downloads),
-        ),
-    )
+    if (showDownloads) {
+        add(
+            FloatingNavigationItem(
+                selected = highlightedTab == AppScreenTab.Downloads,
+                onClick = { onTabSelected(AppScreenTab.Downloads) },
+                icon = Icons.Rounded.Download,
+                label = stringResource(Res.string.compose_nav_downloads),
+            ),
+        )
+    }
     if (showLiveTv) {
         add(
             FloatingNavigationItem(
@@ -322,6 +329,7 @@ internal fun mainFloatingNavigationItems(
 internal fun MainClassicNavigationBar(
     highlightedTab: AppScreenTab,
     showLiveTv: Boolean,
+    showDownloads: Boolean,
     onTabSelected: (AppScreenTab) -> Unit,
     onProfileSelected: (NuvioProfile) -> Unit,
     onAddProfileRequested: () -> Unit,
@@ -346,12 +354,14 @@ internal fun MainClassicNavigationBar(
             icon = Res.drawable.sidebar_library,
             contentDescription = stringResource(Res.string.compose_nav_library),
         )
-        NavItem(
-            selected = highlightedTab == AppScreenTab.Downloads,
-            onClick = { onTabSelected(AppScreenTab.Downloads) },
-            icon = Icons.Rounded.Download,
-            contentDescription = stringResource(Res.string.compose_nav_downloads),
-        )
+        if (showDownloads) {
+            NavItem(
+                selected = highlightedTab == AppScreenTab.Downloads,
+                onClick = { onTabSelected(AppScreenTab.Downloads) },
+                icon = Icons.Rounded.Download,
+                contentDescription = stringResource(Res.string.compose_nav_downloads),
+            )
+        }
         if (showLiveTv) {
             NavItem(
                 selected = highlightedTab == AppScreenTab.LiveTv,
@@ -378,6 +388,7 @@ internal fun MainClassicNavigationBar(
 internal fun BoxScope.SettingsRouteNavigationBar(
     isTabletLayout: Boolean,
     showLiveTv: Boolean,
+    showDownloads: Boolean,
     backdrop: Backdrop?,
     onTabSelected: (AppScreenTab) -> Unit,
     onProfileSelected: (NuvioProfile) -> Unit,
@@ -406,6 +417,7 @@ internal fun BoxScope.SettingsRouteNavigationBar(
             TabletFloatingTopBar(
                 selectedTab = highlightedTab,
                 showLiveTv = showLiveTv,
+                showDownloads = showDownloads,
                 onTabSelected = onTabSelected,
                 onProfileSelected = onProfileSelected,
                 onAddProfileRequested = onAddProfileRequested,
@@ -421,6 +433,7 @@ internal fun BoxScope.SettingsRouteNavigationBar(
                 MainClassicNavigationBar(
                     highlightedTab = highlightedTab,
                     showLiveTv = showLiveTv,
+                    showDownloads = showDownloads,
                     onTabSelected = onTabSelected,
                     onProfileSelected = onProfileSelected,
                     onAddProfileRequested = onAddProfileRequested,
@@ -434,6 +447,7 @@ internal fun BoxScope.SettingsRouteNavigationBar(
                 items = mainFloatingNavigationItems(
                     highlightedTab = highlightedTab,
                     showLiveTv = showLiveTv,
+                    showDownloads = showDownloads,
                     onTabSelected = onTabSelected,
                     onProfileSelected = onProfileSelected,
                     onAddProfileRequested = onAddProfileRequested,

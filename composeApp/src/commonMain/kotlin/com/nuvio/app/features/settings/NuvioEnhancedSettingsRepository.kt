@@ -17,7 +17,8 @@ internal data class NuvioEnhancedSettingsUiState(
     val smartResumeEnabled: Boolean = true,
     val releaseRadarHomeSignalsEnabled: Boolean = true,
     val profileStatsEnabled: Boolean = true,
-    val liveTvEnabled: Boolean = true,
+    val liveTvEnabled: Boolean = false,
+    val downloadsTabEnabled: Boolean = false,
     val streamSourcePinningEnabled: Boolean = false,
     val backgroundStreamPrefetchEnabled: Boolean = false,
     val nuvioReadEnabled: Boolean = false,
@@ -167,7 +168,8 @@ private data class StoredNuvioEnhancedSettings(
     val smartResumeEnabled: Boolean = true,
     val releaseRadarHomeSignalsEnabled: Boolean = true,
     val profileStatsEnabled: Boolean = true,
-    val liveTvEnabled: Boolean = true,
+    val liveTvEnabled: Boolean = false,
+    val downloadsTabEnabled: Boolean = false,
     val streamSourcePinningEnabled: Boolean = false,
     val backgroundStreamPrefetchEnabled: Boolean = false,
     val nuvioReadEnabled: Boolean = false,
@@ -320,6 +322,10 @@ internal object NuvioEnhancedSettingsRepository {
         update {
             copy(liveTvEnabled = enabled)
         }
+    }
+
+    fun setDownloadsTabEnabled(enabled: Boolean) = update {
+        copy(downloadsTabEnabled = enabled)
     }
 
     fun setStreamSourcePinningEnabled(enabled: Boolean) = update {
@@ -530,6 +536,7 @@ internal object NuvioEnhancedSettingsRepository {
             releaseRadarHomeSignalsEnabled = stored.releaseRadarHomeSignalsEnabled,
             profileStatsEnabled = stored.profileStatsEnabled,
             liveTvEnabled = stored.liveTvEnabled,
+            downloadsTabEnabled = stored.downloadsTabEnabled,
             streamSourcePinningEnabled = stored.streamSourcePinningEnabled,
             backgroundStreamPrefetchEnabled = stored.backgroundStreamPrefetchEnabled,
             nuvioReadEnabled = stored.nuvioReadEnabled,

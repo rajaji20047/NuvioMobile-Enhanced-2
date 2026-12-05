@@ -175,6 +175,7 @@ import com.nuvio.app.features.settings.ContinueWatchingSettingsScreen
 import com.nuvio.app.features.settings.HomescreenSettingsScreen
 import com.nuvio.app.features.settings.LicensesAttributionsSettingsScreen
 import com.nuvio.app.features.settings.MetaScreenSettingsScreen
+import com.nuvio.app.features.settings.NuvioEnhancedSettingsRepository
 import com.nuvio.app.features.settings.PluginsSettingsScreen
 import com.nuvio.app.features.settings.ThemeSettingsRepository
 import com.nuvio.app.features.whatsnew.WhatsNewSettingsScreen
@@ -338,6 +339,11 @@ internal fun MainAppContent(
             LiveTvRepository.uiState
         }.collectAsStateWithLifecycle()
         val showLiveTvInNavigation = liveTvUiState.showInNavigation
+        val enhancedSettingsUiState by remember {
+            NuvioEnhancedSettingsRepository.ensureLoaded()
+            NuvioEnhancedSettingsRepository.uiState
+        }.collectAsStateWithLifecycle()
+        val showDownloadsInNavigation = enhancedSettingsUiState.downloadsTabEnabled
         val authState by AuthRepository.state.collectAsStateWithLifecycle()
         val openPosterActions: (PosterActionTarget) -> Unit = { target ->
             hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -456,6 +462,8 @@ internal fun MainAppContent(
     fun activateTab(tab: AppScreenTab) {
         val destination = if (tab == AppScreenTab.LiveTv && !showLiveTvInNavigation) {
             AppScreenTab.Home
+        } else if (tab == AppScreenTab.Downloads && !showDownloadsInNavigation) {
+            AppScreenTab.Home
         } else {
             tab
         }
@@ -499,6 +507,12 @@ internal fun MainAppContent(
         }
     }
 
+    LaunchedEffect(showDownloadsInNavigation, selectedTab) {
+        if (!showDownloadsInNavigation && selectedTab == AppScreenTab.Downloads) {
+            activateTab(AppScreenTab.Home)
+        }
+    }
+
     LaunchedEffect(
         liquidGlassNativeTabBarSupported,
         liquidGlassNativeTabBarEnabled,
@@ -508,10 +522,14 @@ internal fun MainAppContent(
         currentRoute,
         selectedTab,
         showLiveTvInNavigation,
+        showDownloadsInNavigation,
     ) {
         NativeTabBridge.requestedTabs.collectLatest { requestedTab ->
             val requestedAppTab = requestedTab.toAppScreenTab()
             if (requestedAppTab == AppScreenTab.LiveTv && !showLiveTvInNavigation) {
+                return@collectLatest
+            }
+            if (requestedAppTab == AppScreenTab.Downloads && !showDownloadsInNavigation) {
                 return@collectLatest
             }
             if (
@@ -1656,6 +1674,7 @@ internal fun MainAppContent(
                         liquidGlassNativeTabBarSupported = liquidGlassNativeTabBarSupported,
                         liquidGlassNativeTabBarEnabled = liquidGlassNativeTabBarEnabled,
                         showLiveTvInNavigation = showLiveTvInNavigation,
+                        showDownloadsInNavigation = showDownloadsInNavigation,
                         requests = remember(
                             homeScrollToTopRequests,
                             searchScrollToTopRequests,
@@ -2073,6 +2092,7 @@ internal fun MainAppContent(
                     SettingsRouteNavigationBar(
                         isTabletLayout = useTabletFloatingTabBar || maxWidth >= 768.dp,
                         showLiveTv = showLiveTvInNavigation,
+                        showDownloads = showDownloadsInNavigation,
                         backdrop = settingsRouteBarBackdrop,
                         onTabSelected = ::selectTabFromSettingsRoute,
                         onProfileSelected = onNavigationProfileSelected,

@@ -974,6 +974,16 @@ private fun NuvioEnhancedSettingsPageContent(
                         },
                     )
                     SettingsGroupDivider(isTablet = isTablet)
+                    SettingsSwitchRow(
+                        title = stringResource(Res.string.nuvio_enhanced_downloads_tab_title),
+                        description = stringResource(Res.string.nuvio_enhanced_downloads_tab_desc),
+                        checked = settings.downloadsTabEnabled,
+                        isTablet = isTablet,
+                        onCheckedChange = {
+                            NuvioEnhancedSettingsRepository.setDownloadsTabEnabled(it)
+                        },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
                     SettingsNavigationRow(
                         title = stringResource(Res.string.settings_appearance_app_icon),
                         description = stringResource(appIconState.selected.labelResource),
