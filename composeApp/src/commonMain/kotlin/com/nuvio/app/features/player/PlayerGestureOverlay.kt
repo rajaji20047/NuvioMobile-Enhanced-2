@@ -33,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -108,7 +107,6 @@ private fun PlayerGestureFeedback(
                     )
                     val maxLevel = if (isBrightness) 1f else 2f
                     val rawLevel = feedback.level?.coerceIn(0f, maxLevel) ?: 0f
-                    val isBoosted = !isBrightness && rawLevel > 1.001f
                     val percent = (rawLevel * 100f).roundToInt()
                     val trackHeight = minOf(maxHeight / 4, 104.dp)
                     val baseLevel = rawLevel.coerceIn(0f, 1f)
@@ -128,9 +126,9 @@ private fun PlayerGestureFeedback(
                         // column evenly on both sides so the bar itself never moves.
                         Text(
                             text = reading,
-                            color = if (isBoosted) Color(0xFFFF5252) else Color.White,
+                            color = Color.White,
                             style = MaterialTheme.nuvioTypeScale.bodySm.copy(
-                                fontWeight = if (isBoosted) FontWeight.Bold else FontWeight.SemiBold,
+                                fontWeight = FontWeight.SemiBold,
                                 shadow = Shadow(Color.Black.copy(alpha = 0.8f), blurRadius = 8f),
                             ),
                             maxLines = 1,
@@ -162,11 +160,7 @@ private fun PlayerGestureFeedback(
                                         .align(Alignment.BottomCenter)
                                         .fillMaxWidth()
                                         .fillMaxHeight(animatedBoostLevel)
-                                        .background(
-                                            Brush.verticalGradient(
-                                                colors = listOf(Color(0xFFFF5252), Color(0xFFE53935))
-                                            )
-                                        ),
+                                        .background(Color.White),
                                 )
                             }
                         }

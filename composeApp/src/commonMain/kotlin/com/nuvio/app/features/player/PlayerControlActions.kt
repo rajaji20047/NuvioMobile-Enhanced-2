@@ -96,54 +96,81 @@ internal fun PlayerToolbar(
     onDiscTitlesClick: (() -> Unit)? = null,
     onCustomizeToolbarClick: (() -> Unit)? = null,
 ) {
-    // Top actions moved to the bottom actions pill, except lock, which is
-    // reverted to its original top position, in its glass capsule, before back.
-    // hidePlayerLock hides only this capsule; back stays, and the centre
-    // locked overlay still unlocks, so hiding it can never trap the player
-    // in a locked state.
+    // Enhanced "Hide player buttons" toggles filter the capsule: a toggled-off
+    // button never appears. hidePlayerLock hides only the lock button, never
+    // the whole capsule, and the centre locked overlay still unlocks, so
+    // hiding it can never trap the player in a locked state.
     val enhancedSettings by remember {
         NuvioEnhancedSettingsRepository.ensureLoaded()
         NuvioEnhancedSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.weight(1f))
-        if (!enhancedSettings.hidePlayerLock) {
-            Row(
-                modifier = Modifier.playerLiquidGlass(
-                    shape = PlayerGlassCapsule,
-                    refractionHeight = 8.dp,
-                    refractionAmount = 12.dp,
-                ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // Upstream capsule buttons with no bottom-pill equivalent
-                // (PiP / orientation / party / cast live in the pill now).
-                onDiscTitlesClick?.let {
+        // Toolbar actions share one liquid-glass capsule; close sits in its own glass circle.
+        Row(
+            modifier = Modifier.playerLiquidGlass(
+                shape = PlayerGlassCapsule,
+                refractionHeight = 8.dp,
+                refractionAmount = 12.dp,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            onDiscTitlesClick?.let {
+                PlayerAction(
+                    description = stringResource(Res.string.player_disc_titles),
+                    icon = Icons.Rounded.Album,
+                    onClick = it,
+                )
+            }
+            onPictureInPictureClick?.takeIf { !enhancedSettings.hidePlayerPip }?.let {
+                PlayerAction(
+                    description = stringResource(Res.string.compose_player_picture_in_picture),
+                    icon = Icons.Rounded.PictureInPictureAlt,
+                    onClick = it,
+                )
+            }
+            onOrientationToggleClick?.takeIf { !enhancedSettings.hidePlayerOrientation }?.let {
+                PlayerAction(
+                    description = stringResource(playerOrientationToggleLabel(isPortraitPlayback)),
+                    icon = playerOrientationToggleIcon(isPortraitPlayback),
+                    onClick = it,
+                )
+            }
+            if (onPartyClick != null && !enhancedSettings.hidePlayerWatchParty) {
+                PlayerAction(
+                    description = stringResource(Res.string.party_title),
+                    icon = Icons.Rounded.Groups,
+                    onClick = onPartyClick,
+                    tint = if (partyActive) MaterialTheme.colorScheme.primary else Color.White,
+                )
+            }
+            onCastClick?.takeIf { !enhancedSettings.hidePlayerCast }?.let {
+                PlayerAction(
+                    description = stringResource(Res.string.player_cast),
+                    icon = if (isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
+                    onClick = it,
+                )
+            }
+            onCustomizeToolbarClick?.let { customize ->
+                if (!isLocked) {
                     PlayerAction(
-                        description = stringResource(Res.string.player_disc_titles),
-                        icon = Icons.Rounded.Album,
-                        onClick = it,
+                        description = stringResource(Res.string.settings_playback_toolbar_layout),
+                        icon = Icons.Rounded.Build,
+                        onClick = customize,
                     )
                 }
-                onCustomizeToolbarClick?.let { customize ->
-                    if (!isLocked) {
-                        PlayerAction(
-                            description = stringResource(Res.string.settings_playback_toolbar_layout),
-                            icon = Icons.Rounded.Build,
-                            onClick = customize,
-                        )
-                    }
-                }
+            }
+            if (!enhancedSettings.hidePlayerLock) {
                 PlayerAction(
                     description = stringResource(
                         if (isLocked) Res.string.compose_player_unlock_controls else Res.string.compose_player_lock_controls,
                     ),
-                    icon = if (isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                    icon = if (isLocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
                     onClick = onLockToggle,
                 )
             }
-            Spacer(Modifier.width(8.dp))
         }
+        Spacer(Modifier.width(8.dp))
         NuvioBackButton(
             onClick = onBack,
             modifier = Modifier.playerLiquidGlass(CircleShape, refractionHeight = 8.dp, refractionAmount = 12.dp),
@@ -156,8 +183,6 @@ internal fun PlayerToolbar(
         )
     }
 }
-
-private const val ShowUpstreamStreamInfoAction = false
 
 @Composable
 internal fun PlayerControlActions(
@@ -190,13 +215,6 @@ internal fun PlayerControlActions(
     onInfoClick: (() -> Unit)? = null,
     onRateClick: (() -> Unit)? = null,
     userRating: Int? = null,
-    onPartyClick: (() -> Unit)? = null,
-    partyActive: Boolean = false,
-    onPictureInPictureClick: (() -> Unit)? = null,
-    onCastClick: (() -> Unit)? = null,
-    isCasting: Boolean = false,
-    onOrientationToggleClick: (() -> Unit)? = null,
-    isPortraitPlayback: Boolean = false,
     randomNextEpisodeMode: Boolean = false,
     onRandomNextEpisodeModeToggle: (() -> Unit)? = null,
     onInteraction: () -> Unit,
@@ -211,57 +229,20 @@ internal fun PlayerControlActions(
         PlayerSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
 
-    // Keyed by toolbar button so the user's "Player buttons" layout (Settings
-    // -> Playback -> Player, default player only) decides the bar order, which
-    // buttons stay on the bar, and which sit behind the arrow. Enhanced
-    // "Hide player buttons" toggles still filter first: a toggled-off button
-    // never appears, whatever the layout says.
-    val availableActions = listOfNotNull(
-        onPartyClick?.takeIf { !enhancedSettings.hidePlayerWatchParty }?.let {
-            PlayerToolbarButton.WATCH_PARTY to PlayerControlAction(
-                stringResource(Res.string.party_title), it,
-                icon = Icons.Rounded.Groups,
-                tint = if (partyActive) MaterialTheme.colorScheme.primary else Color.White,
-            )
-        },
-        onPictureInPictureClick?.takeIf { !enhancedSettings.hidePlayerPip }?.let {
-            PlayerToolbarButton.PICTURE_IN_PICTURE to PlayerControlAction(
-                stringResource(Res.string.compose_player_picture_in_picture), it,
-                icon = Icons.Rounded.PictureInPictureAlt,
-            )
-        },
-        onQualityClick?.let {
-            PlayerToolbarButton.QUALITY to PlayerControlAction(
-                qualityLabel?.takeIf { label -> label.isNotBlank() } ?: "Quality", it,
-                icon = Icons.Rounded.HighQuality,
-            )
-        },
-        PlayerToolbarButton.SUBTITLES to PlayerControlAction(
-            stringResource(Res.string.compose_player_subtitles), onSubtitleClick,
-            painter = appIconPainter(AppIconResource.PlayerSubtitles),
-        ),
-        PlayerToolbarButton.AUDIO to PlayerControlAction(
-            stringResource(Res.string.compose_player_audio), onAudioClick,
-            painter = appIconPainter(AppIconResource.PlayerAudioFilled),
-        ),
-        onNightModeClick?.let {
-            PlayerToolbarButton.NIGHT_MODE to PlayerControlAction(
-                "${stringResource(Res.string.player_night_mode)} ${
-                    stringResource(if (nightModeEnabled) Res.string.player_night_mode_on else Res.string.player_night_mode_off)
-                }",
-                it,
-                icon = Icons.Rounded.NightsStay,
-                tint = if (nightModeEnabled) MaterialTheme.colorScheme.primary else Color.White,
-            )
-        },
+    // Upstream's action map, with the Enhanced "Hide player buttons" toggles
+    // filtering first: a toggled-off button never appears, whatever the
+    // layout says. PiP / orientation / party / cast live in the top capsule
+    // now, not here. SHUFFLE (random next episode) has no upstream home, so
+    // it stays on this bar, gated by its hide toggle.
+    val availableActions = buildMap<PlayerToolbarButton, PlayerControlAction> {
         onNextEpisodeClick?.let {
-            PlayerToolbarButton.NEXT_EPISODE to PlayerControlAction(
+            this[PlayerToolbarButton.NEXT_EPISODE] = PlayerControlAction(
                 stringResource(Res.string.player_next_episode), it,
                 icon = Icons.Rounded.SkipNext, iconSize = 40.dp,
             )
-        },
+        }
         if (!enhancedSettings.hidePlayerSpeed) {
-            PlayerToolbarButton.SPEED to PlayerControlAction(
+            this[PlayerToolbarButton.SPEED] = PlayerControlAction(
                 "${stringResource(Res.string.compose_player_speed)} ${formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed)}",
                 onSpeedClick, icon = Icons.Rounded.Speed,
                 popup = {
@@ -273,100 +254,108 @@ internal fun PlayerControlActions(
                     )
                 },
             )
-        } else null,
+        }
         if (!enhancedSettings.hidePlayerResizeMode) {
-            PlayerToolbarButton.RESIZE to PlayerControlAction(
+            this[PlayerToolbarButton.RESIZE] = PlayerControlAction(
                 stringResource(resizeMode.labelRes), onResizeModeClick,
                 painter = appIconPainter(AppIconResource.PlayerAspectRatio),
             )
-        } else null,
+        }
+        this[PlayerToolbarButton.SUBTITLES] = PlayerControlAction(
+            stringResource(Res.string.compose_player_subtitles), onSubtitleClick,
+            painter = appIconPainter(AppIconResource.PlayerSubtitles),
+        )
         onChaptersClick?.let {
-            PlayerToolbarButton.CHAPTERS to PlayerControlAction(
+            this[PlayerToolbarButton.CHAPTERS] = PlayerControlAction(
                 stringResource(Res.string.player_chapters), it,
                 icon = Icons.AutoMirrored.Rounded.ListAlt,
             )
-        },
-        onSwitchEngineClick?.takeIf { !enhancedSettings.hidePlayerEngineSwitch }?.let {
-            PlayerToolbarButton.SWITCH_ENGINE to PlayerControlAction(
-                stringResource(Res.string.cd_switch_player_engine), it,
-                icon = Icons.Rounded.SwapHoriz,
+        }
+        this[PlayerToolbarButton.AUDIO] = PlayerControlAction(
+            stringResource(Res.string.compose_player_audio), onAudioClick,
+            painter = appIconPainter(AppIconResource.PlayerAudioFilled),
+        )
+        onNightModeClick?.let {
+            this[PlayerToolbarButton.NIGHT_MODE] = PlayerControlAction(
+                "${stringResource(Res.string.player_night_mode)} ${
+                    stringResource(if (nightModeEnabled) Res.string.player_night_mode_on else Res.string.player_night_mode_off)
+                }",
+                it,
+                icon = Icons.Rounded.NightsStay,
+                tint = if (nightModeEnabled) MaterialTheme.colorScheme.primary else Color.White,
             )
-        },
-        onRandomNextEpisodeModeToggle?.takeIf { !enhancedSettings.hidePlayerShuffle }?.let {
-            PlayerToolbarButton.SHUFFLE to PlayerControlAction(
-                if (randomNextEpisodeMode) stringResource(Res.string.player_random_next_enabled)
-                else stringResource(Res.string.player_random_next_disabled), it,
-                icon = Icons.Rounded.Shuffle,
-                tint = if (randomNextEpisodeMode) MaterialTheme.colorScheme.primary else Color.White,
+        }
+        onQualityClick?.let {
+            this[PlayerToolbarButton.QUALITY] = PlayerControlAction(
+                qualityLabel?.takeIf { label -> label.isNotBlank() }
+                    ?: stringResource(Res.string.player_toolbar_button_quality),
+                it,
+                icon = Icons.Rounded.HighQuality,
             )
-        },
-        onOrientationToggleClick?.takeIf { !enhancedSettings.hidePlayerOrientation }?.let {
-            PlayerToolbarButton.ORIENTATION to PlayerControlAction(
-                stringResource(playerOrientationToggleLabel(isPortraitPlayback)), it,
-                icon = playerOrientationToggleIcon(isPortraitPlayback),
-            )
-        },
-        onCastClick?.takeIf { !enhancedSettings.hidePlayerCast }?.let {
-            PlayerToolbarButton.CAST to PlayerControlAction(
-                stringResource(Res.string.player_cast), it,
-                icon = if (isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
-            )
-        },
+        }
         onSourcesClick?.let {
-            PlayerToolbarButton.SOURCES to PlayerControlAction(
+            this[PlayerToolbarButton.SOURCES] = PlayerControlAction(
                 stringResource(Res.string.compose_player_sources), it,
                 painter = appIconPainter(AppIconResource.PlayerSource),
             )
-        },
+        }
         onEpisodesClick?.let {
-            PlayerToolbarButton.EPISODES to PlayerControlAction(
+            this[PlayerToolbarButton.EPISODES] = PlayerControlAction(
                 stringResource(Res.string.compose_player_episodes), it,
                 painter = appIconPainter(AppIconResource.PlayerEpisodes),
             )
-        },
+        }
         onRateClick?.takeIf { !enhancedSettings.hidePlayerRating }?.let {
-            PlayerToolbarButton.RATE to PlayerControlAction(
+            this[PlayerToolbarButton.RATE] = PlayerControlAction(
                 userRating?.let { rating -> stringResource(Res.string.user_rating_action_rated, rating) }
                     ?: stringResource(Res.string.user_rating_action_rate),
                 it,
                 icon = if (userRating != null) Icons.Rounded.Star else Icons.Rounded.StarBorder,
             )
-        },
+        }
         onOpenInExternalPlayer?.takeIf { !enhancedSettings.hidePlayerExternalPlayer }?.let {
-            PlayerToolbarButton.EXTERNAL_PLAYER to PlayerControlAction(
+            this[PlayerToolbarButton.EXTERNAL_PLAYER] = PlayerControlAction(
                 stringResource(Res.string.streams_open_external_player), it,
                 icon = Icons.AutoMirrored.Rounded.OpenInNew,
             )
-        },
+        }
         onInfoClick?.takeIf { !enhancedSettings.hidePlayerInfo }?.let {
-            PlayerToolbarButton.PLAYBACK_INFO to PlayerControlAction(
+            this[PlayerToolbarButton.PLAYBACK_INFO] = PlayerControlAction(
                 stringResource(Res.string.compose_player_playback_info), it,
                 icon = Icons.Rounded.Info,
             )
-        },
+        }
+        onSwitchEngineClick?.takeIf { !enhancedSettings.hidePlayerEngineSwitch }?.let {
+            this[PlayerToolbarButton.SWITCH_ENGINE] = PlayerControlAction(
+                stringResource(Res.string.cd_switch_player_engine), it,
+                icon = Icons.Rounded.SwapHoriz,
+            )
+        }
         onVideoSettingsClick?.takeIf { !enhancedSettings.hidePlayerVideoSettings }?.let {
-            PlayerToolbarButton.VIDEO_SETTINGS to PlayerControlAction(
+            this[PlayerToolbarButton.VIDEO_SETTINGS] = PlayerControlAction(
                 stringResource(Res.string.player_action_video_settings), it,
                 icon = Icons.Rounded.Tune,
             )
-        },
+        }
         onSubmitIntroClick?.takeIf { !enhancedSettings.hidePlayerSubmitIntro }?.let {
-            PlayerToolbarButton.SUBMIT_INTRO to PlayerControlAction(
+            this[PlayerToolbarButton.SUBMIT_INTRO] = PlayerControlAction(
                 stringResource(Res.string.submit_intro_action), it,
                 icon = Icons.Rounded.Flag,
             )
-        },
-    ).toMap()
+        }
+        onRandomNextEpisodeModeToggle?.takeIf { !enhancedSettings.hidePlayerShuffle }?.let {
+            this[PlayerToolbarButton.SHUFFLE] = PlayerControlAction(
+                if (randomNextEpisodeMode) stringResource(Res.string.player_random_next_enabled)
+                else stringResource(Res.string.player_random_next_disabled), it,
+                icon = Icons.Rounded.Shuffle,
+                tint = if (randomNextEpisodeMode) MaterialTheme.colorScheme.primary else Color.White,
+            )
+        }
+    }
     val toolbarLayout = playerSettings.toolbarLayout
     val primaryActions = toolbarLayout.visibleButtons.mapNotNull(availableActions::get)
     val overflowActions = toolbarLayout.overflowButtons.mapNotNull(availableActions::get)
-    val secondaryActions = toolbarLayout.hiddenButtons.mapNotNull { availableActions[it] }
-    // The old first-4 cap is gone: the layout itself decides what stays on
-    // the bar (primary) and what sits behind the arrow (secondary). The bar
-    // scrolls horizontally, so a long primary list still fits.
-    val visibleActions = primaryActions
-    val hiddenActions = secondaryActions
-    val hasOverflow = overflowActions.isNotEmpty() || hiddenActions.isNotEmpty()
+    val hasOverflow = overflowActions.isNotEmpty()
     var expanded by remember(hasOverflow) { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     LaunchedEffect(expanded, scrollState.maxValue) {
@@ -398,7 +387,7 @@ internal fun PlayerControlActions(
                             .horizontalScroll(scrollState),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        (if (expanded && hasOverflow) primaryActions + overflowActions + hiddenActions else primaryActions).forEach { action ->
+                        (if (expanded && hasOverflow) primaryActions + overflowActions else primaryActions).forEach { action ->
                             Box {
                                 PlayerAction(
                                     description = action.description,

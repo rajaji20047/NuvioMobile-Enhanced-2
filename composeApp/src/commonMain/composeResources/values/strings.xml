@@ -13,6 +13,7 @@
     <string name="profile_custom_background_url_placeholder">https://example.com/background.jpg</string>
     <string name="profile_background_url_invalid">Enter a valid http:// or https:// image URL.</string>
     <string name="about_licenses_attributions_subtitle">Data sources, acknowledgements, and platform licenses</string>
+    <string name="about_supporters_contributors_subtitle">Open recognition and project credits</string>
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_close">Close</string>
@@ -542,6 +543,7 @@
     <string name="compose_settings_page_privacy_policy">Privacy Policy</string>
     <string name="compose_settings_page_root">Settings</string>
     <string name="compose_settings_page_streams">Streams</string>
+    <string name="compose_settings_page_supporters_contributors">Supporters &amp; Contributors</string>
     <string name="settings_appearance_section_streams">STREAMS</string>
     <string name="compose_settings_page_tmdb_enrichment">TMDB Enrichment</string>
     <string name="compose_settings_page_trakt">Trakt</string>

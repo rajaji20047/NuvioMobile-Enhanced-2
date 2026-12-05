@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -196,14 +197,21 @@ private val NuvioRippleConfiguration = RippleConfiguration(
 fun NuvioTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     appTheme: AppTheme = AppTheme.WHITE,
-    customFirst: Color = ThemeAccentColor.PINK.color,
-    customSecond: Color = ThemeAccentColor.CYAN.color,
+    customFirst: Color = Color(0xFFFF5F9E),
+    customSecond: Color = Color(0xFF35D6E8),
     amoled: Boolean = false,
     customThemeColors: CustomThemeColors = CustomThemeColors.Default,
     content: @Composable () -> Unit,
 ) {
     val palette = remember(appTheme, customFirst, customSecond) {
-        ThemeColors.getColorPalette(appTheme, customFirst, customSecond)
+        ThemeColors.getColorPalette(
+            appTheme,
+            customColors = CustomThemeColors(
+                first = customFirst.toArgb() and 0xFFFFFF,
+                second = customSecond.toArgb() and 0xFFFFFF,
+                third = customSecond.toArgb() and 0xFFFFFF,
+            ),
+        )
     }
     val animatedVisuals = rememberAnimatedThemeVisuals(appTheme, customFirst, customSecond)
     val colorScheme = buildColorScheme(palette, amoled = amoled)

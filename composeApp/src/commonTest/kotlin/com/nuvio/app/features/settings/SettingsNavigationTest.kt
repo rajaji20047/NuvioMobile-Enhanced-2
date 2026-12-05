@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 class SettingsNavigationTest {
     @Test
-    fun appearanceChildrenReturnToAppearance() {
+    fun layoutChildrenReturnToLayout() {
         listOf(
             SettingsPage.Homescreen,
             SettingsPage.MetaScreen,
@@ -16,17 +16,17 @@ class SettingsNavigationTest {
             SettingsPage.PosterCustomization,
             SettingsPage.Streams,
         ).forEach { page ->
-            assertEquals(SettingsPage.Appearance, page.previousPage())
-            assertEquals(SettingsCategory.General, page.category)
+            assertEquals(SettingsPage.Layout, page.previousPage())
+            assertEquals(SettingsCategory.Look, page.category)
         }
-        assertEquals(SettingsPage.Root, SettingsPage.Appearance.previousPage())
+        assertEquals(SettingsPage.Root, SettingsPage.Layout.previousPage())
     }
 
     @Test
-    fun playbackChildrenReturnToPlaybackInTheGeneralGroup() {
+    fun playbackChildrenReturnToPlaybackInTheWatchGroup() {
         PlaybackSection.entries.forEach { section ->
             assertEquals(SettingsPage.Playback, section.page.previousPage())
-            assertEquals(SettingsCategory.General, section.page.category)
+            assertEquals(SettingsCategory.Watch, section.page.category)
         }
         assertEquals(SettingsPage.Root, SettingsPage.Playback.previousPage())
     }
@@ -48,11 +48,11 @@ class SettingsNavigationTest {
 
     @Test
     fun oldTabletCategoriesRestoreToTheirNewGroups() {
-        assertEquals(SettingsCategory.Account, settingsCategoryForName("Account"))
-        assertEquals(SettingsCategory.General, settingsCategoryForName("General"))
-        assertEquals(SettingsCategory.About, settingsCategoryForName("About"))
-        assertEquals(SettingsCategory.Advanced, settingsCategoryForName("Advanced"))
-        assertEquals(SettingsCategory.General, settingsCategoryForName("Services"))
-        assertEquals(SettingsCategory.General, settingsCategoryForName("unknown"))
+        assertEquals(SettingsCategory.You, settingsCategoryForName("Account"))
+        assertEquals(SettingsCategory.Look, settingsCategoryForName("General"))
+        assertEquals(SettingsCategory.System, settingsCategoryForName("About"))
+        assertEquals(SettingsCategory.System, settingsCategoryForName("Advanced"))
+        assertEquals(SettingsCategory.Services, settingsCategoryForName("Services"))
+        assertEquals(SettingsCategory.Look, settingsCategoryForName("unknown"))
     }
 }

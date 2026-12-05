@@ -105,6 +105,8 @@ import com.nuvio.app.features.usenet.UsenetRepository
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesUiState
 import com.nuvio.app.features.party.PartyRepository
+import com.nuvio.app.features.p2p.P2pSettingsRepository
+import com.nuvio.app.isIos
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.compose_settings_page_root
 import kotlinx.coroutines.delay
@@ -124,7 +126,14 @@ private fun watchPartyRow(onClick: () -> Unit): (() -> Unit)? {
     return onClick.takeIf { available }
 }
 
-private fun SettingsPage.isEnabledByPolicy(): Boolean = true
+private fun SettingsPage.isEnabledByPolicy(): Boolean =
+    when (this) {
+        SettingsPage.PlaybackP2p -> P2pSettingsRepository.isVisible
+        SettingsPage.Usenet, SettingsPage.UsenetSorting, SettingsPage.UsenetDiagnostics, SettingsPage.UsenetStats ->
+            UsenetRepository.isSupported
+        SettingsPage.PlaybackBuffer -> !isIos
+        else -> true
+    }
 
 @Composable
 private fun settingsPageTitles(): Map<SettingsPage, String> {
@@ -783,20 +792,7 @@ private fun MobileSettingsScreen(
                     if (settingsSearchQuery.isBlank()) {
                         settingsRootContent(
                             isTablet = false,
-                            onPlaybackClick = { onPageChange(SettingsPage.Playback) },
-                            onDownloadsClick = { onPageChange(SettingsPage.Downloads) },
-                            onAppearanceClick = { onPageChange(SettingsPage.Appearance) },
-                            onAdvancedClick = { onPageChange(SettingsPage.Advanced) },
-                            onNotificationsClick = { onPageChange(SettingsPage.Notifications) },
-                            onContentDiscoveryClick = { onPageChange(SettingsPage.ContentDiscovery) },
-                            onNuvioEnhancedClick = { onPageChange(SettingsPage.NuvioEnhanced) },
-                            onIntegrationsClick = { onPageChange(SettingsPage.Integrations) },
-                            onTrackingClick = { onPageChange(SettingsPage.TraktAuthentication) },
-                            onLicensesAttributionsClick = onLicensesAttributionsClick,
-                            onWhatsNewClick = onWhatsNewClick,
-                            onCheckForUpdatesClick = onCheckForUpdatesClick,
-                            onTestUpdateBannerClick = onTestUpdateBannerClick,
-                            onAccountClick = onAccountClick,
+                            onPageClick = { openSearchTarget(SettingsSearchTarget.Page(it)) },
                             onSwitchProfileClick = if (onSwitchProfile != null) {
                                 { onPageChange(SettingsPage.Profile) }
                             } else {
@@ -1106,6 +1102,25 @@ private fun MobileSettingsScreen(
                     onContinueWatchingClick = onContinueWatchingClick,
                     onPosterCustomizationClick = { onPageChange(SettingsPage.PosterCustomization) },
                 )
+                SettingsPage.Layout -> layoutSettingsContent(
+                    isTablet = false,
+                    liquidGlassNativeTabBarSupported = liquidGlassNativeTabBarSupported,
+                    onHomescreenClick = onHomescreenClick,
+                    onMetaScreenClick = onMetaScreenClick,
+                    onStreamsClick = { onPageChange(SettingsPage.Streams) },
+                    onCollectionsClick = onCollectionsClick,
+                    onContinueWatchingClick = onContinueWatchingClick,
+                    onPosterCustomizationClick = { onPageChange(SettingsPage.PosterCustomization) },
+                )
+                SettingsPage.About -> aboutSettingsContent(
+                    isTablet = false,
+                    onWhatsNewClick = onWhatsNewClick,
+                    onSupportersContributorsClick = {},
+                    onLicensesAttributionsClick = onLicensesAttributionsClick,
+                    onCheckForUpdatesClick = onCheckForUpdatesClick,
+                    onTestUpdateBannerClick = onTestUpdateBannerClick,
+                    showSupportersContributorsPage = false,
+                )
                 SettingsPage.Advanced -> advancedSettingsContent(
                     isTablet = false,
                     rememberLastProfileEnabled = rememberLastProfileEnabled,
@@ -1355,8 +1370,8 @@ private fun TabletSettingsScreen(
     onCollectionsClick: () -> Unit = {},
     onWatchPartyClick: () -> Unit = {},
 ) {
-    var selectedCategory by rememberSaveable { mutableStateOf(SettingsCategory.General.name) }
-    val activeCategory = SettingsCategory.valueOf(selectedCategory)
+    var selectedCategory by rememberSaveable { mutableStateOf(SettingsCategory.Look.name) }
+    val activeCategory = settingsCategoryForName(selectedCategory)
     val statusBarPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val topOffset = max(statusBarPadding + 24.dp, 48.dp) + 64.dp
     val isCompactHeight = with(LocalDensity.current) {
@@ -1531,31 +1546,14 @@ private fun TabletSettingsScreen(
                         if (settingsSearchQuery.isBlank()) {
                             settingsRootContent(
                                 isTablet = true,
-                                onPlaybackClick = { openInlinePage(SettingsPage.Playback) },
-                                onDownloadsClick = { openInlinePage(SettingsPage.Downloads) },
-                                onAppearanceClick = { openInlinePage(SettingsPage.Appearance) },
-                                onAdvancedClick = { openInlinePage(SettingsPage.Advanced) },
-                                onNotificationsClick = { openInlinePage(SettingsPage.Notifications) },
-                                onContentDiscoveryClick = { openInlinePage(SettingsPage.ContentDiscovery) },
-                                onNuvioEnhancedClick = { openInlinePage(SettingsPage.NuvioEnhanced) },
-                                onIntegrationsClick = { openInlinePage(SettingsPage.Integrations) },
-                                onTrackingClick = { openInlinePage(SettingsPage.TraktAuthentication) },
-                                onLicensesAttributionsClick = { openInlinePage(SettingsPage.LicensesAttributions) },
-                                onWhatsNewClick = { openInlinePage(SettingsPage.WhatsNew) },
-                                onCheckForUpdatesClick = onCheckForUpdatesClick,
-                                onTestUpdateBannerClick = onTestUpdateBannerClick,
-                                onAccountClick = { openInlinePage(SettingsPage.Account) },
+                                onPageClick = ::openInlinePage,
                                 onSwitchProfileClick = if (onSwitchProfile != null) {
                                     { openInlinePage(SettingsPage.Profile) }
                                 } else {
                                     null
                                 },
                                 onWatchPartyClick = watchPartyRowClick,
-                                showAccountSection = activeCategory == SettingsCategory.Account,
-                                showEnhancedSection = activeCategory == SettingsCategory.Enhanced,
-                                showGeneralSection = activeCategory == SettingsCategory.General,
-                                showAboutSection = false,
-                                showAdvancedSection = activeCategory == SettingsCategory.Advanced,
+                                category = activeCategory,
                             )
                         }
                     }
@@ -1857,6 +1855,25 @@ private fun TabletSettingsScreen(
                         onCollectionsClick = onCollectionsClick,
                         onContinueWatchingClick = { openInlinePage(SettingsPage.ContinueWatching) },
                         onPosterCustomizationClick = { openInlinePage(SettingsPage.PosterCustomization) },
+                    )
+                    SettingsPage.Layout -> layoutSettingsContent(
+                        isTablet = true,
+                        liquidGlassNativeTabBarSupported = liquidGlassNativeTabBarSupported,
+                        onHomescreenClick = { openInlinePage(SettingsPage.Homescreen) },
+                        onMetaScreenClick = { openInlinePage(SettingsPage.MetaScreen) },
+                        onStreamsClick = { openInlinePage(SettingsPage.Streams) },
+                        onCollectionsClick = onCollectionsClick,
+                        onContinueWatchingClick = { openInlinePage(SettingsPage.ContinueWatching) },
+                        onPosterCustomizationClick = { openInlinePage(SettingsPage.PosterCustomization) },
+                    )
+                    SettingsPage.About -> aboutSettingsContent(
+                        isTablet = true,
+                        onWhatsNewClick = { openInlinePage(SettingsPage.WhatsNew) },
+                        onSupportersContributorsClick = {},
+                        onLicensesAttributionsClick = { openInlinePage(SettingsPage.LicensesAttributions) },
+                        onCheckForUpdatesClick = onCheckForUpdatesClick,
+                        onTestUpdateBannerClick = onTestUpdateBannerClick,
+                        showSupportersContributorsPage = false,
                     )
                     SettingsPage.Advanced -> advancedSettingsContent(
                         isTablet = true,

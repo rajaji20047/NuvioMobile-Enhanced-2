@@ -13,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import kotlin.math.floor
 import kotlin.math.pow
 
@@ -34,17 +36,22 @@ internal val currentAnimatedThemeVisuals: AnimatedThemeVisuals?
     @ReadOnlyComposable
     get() = LocalAnimatedThemeVisuals.current
 
+// Former PINK / CYAN accent defaults, kept as plain colors now that the
+// fork-only accent enum is gone. Only the CUSTOM theme animates.
+private val DefaultCustomFirstColor = Color(0xFFFF5F9E)
+private val DefaultCustomSecondColor = Color(0xFF35D6E8)
+
 @Composable
 internal fun rememberAnimatedThemeVisuals(
     theme: AppTheme,
-    customFirst: Color = ThemeAccentColor.PINK.color,
-    customSecond: Color = ThemeAccentColor.CYAN.color,
+    customFirst: Color = DefaultCustomFirstColor,
+    customSecond: Color = DefaultCustomSecondColor,
 ): AnimatedThemeVisuals? {
-    if (!theme.isEnhanced) return null
+    if (theme != AppTheme.CUSTOM) return null
 
     val colors = remember(theme, customFirst, customSecond) {
         stylePalette(
-            ThemeColors.animatedColors(theme, customFirst, customSecond)
+            customAnimatedColors(customFirst, customSecond)
                 .map { it.copy(alpha = 1f) },
             theme,
         )
@@ -76,6 +83,33 @@ internal fun rememberAnimatedThemeVisuals(
 private const val StaticChipAlpha = 0.22f
 private const val StaticSoftAlpha = 0.08f
 
+// The CUSTOM branch of the removed animated-colors helper, inlined here:
+// only the custom theme still has animated visuals.
+private fun customAnimatedColors(customFirst: Color, customSecond: Color): List<Color> = listOf(
+    customFirst,
+    lerp(customFirst, Color.Black, 0.14f),
+    lerp(customFirst, customSecond, 0.30f),
+    customSecond,
+    lerp(customSecond, Color.White, 0.12f),
+    lerp(customSecond, customFirst, 0.28f),
+)
+
+private const val AccessibleAccentMinLuminance = 0.12f
+private const val AccessibleAccentMaxLuminance = 0.24f
+
+// Former internal luminance-clamping accent helper, kept private to this file.
+private fun Color.ensureAccessibleAccent(): Color {
+    var adjusted = copy(alpha = 1f)
+    repeat(12) {
+        adjusted = when {
+            adjusted.luminance() < AccessibleAccentMinLuminance -> lerp(adjusted, Color.White, 0.12f)
+            adjusted.luminance() > AccessibleAccentMaxLuminance -> lerp(adjusted, Color.Black, 0.12f)
+            else -> return adjusted
+        }
+    }
+    return adjusted
+}
+
 private fun stylePalette(
     colors: List<Color>,
     theme: AppTheme,
@@ -83,7 +117,7 @@ private fun stylePalette(
     if (colors.isEmpty()) return colors
     val enhanced = colors.map { enhanceColor(it, saturation = 1.10f, contrast = 1.04f) }
     return if (theme == AppTheme.CUSTOM) {
-        enhanced.map(Color::toAccessibleAccent)
+        enhanced.map(Color::ensureAccessibleAccent)
     } else {
         enhanced
     }
@@ -191,8 +225,8 @@ private fun circularDistance(first: Float, second: Float): Float {
 @Composable
 internal fun rememberAnimatedAccentBrush(
     previewTheme: AppTheme? = null,
-    customFirst: Color = ThemeAccentColor.PINK.color,
-    customSecond: Color = ThemeAccentColor.CYAN.color,
+    customFirst: Color = DefaultCustomFirstColor,
+    customSecond: Color = DefaultCustomSecondColor,
 ): Brush? = if (previewTheme != null) {
     rememberAnimatedThemeVisuals(previewTheme, customFirst, customSecond)?.brush
 } else {
@@ -223,10 +257,10 @@ internal data class AutomaticActionBrush(
 @Composable
 internal fun rememberAutomaticActionBrush(): AutomaticActionBrush? {
     val theme = LocalAppTheme.current
-    if (!theme.isEnhanced) return null
+    if (theme != AppTheme.CUSTOM) return null
     val palette = remember(theme) {
         stylePalette(
-            ThemeColors.animatedColors(theme).map { it.copy(alpha = 1f) },
+            customAnimatedColors(DefaultCustomFirstColor, DefaultCustomSecondColor).map { it.copy(alpha = 1f) },
             theme,
         )
     }

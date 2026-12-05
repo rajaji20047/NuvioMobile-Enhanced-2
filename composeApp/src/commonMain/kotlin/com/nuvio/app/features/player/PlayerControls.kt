@@ -36,15 +36,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.automirrored.rounded.ListAlt
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Forward30
 import androidx.compose.material.icons.rounded.Forward5
@@ -81,6 +78,8 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -432,7 +431,6 @@ internal fun PlayerControlsShell(
                     onQualityClick = onQualityClick,
                     seekPreview = seekPreview,
                     onTimelineTouchChange = onTimelineTouchChange,
-                    onPictureInPictureClick = onPictureInPictureClick,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
@@ -532,13 +530,6 @@ internal fun PlayerControlsShell(
                         onInfoClick = onInfoClick,
                         onRateClick = onRateClick,
                         userRating = userRating,
-                        onPartyClick = onPartyClick,
-                        partyActive = partyActive,
-                        onPictureInPictureClick = onPictureInPictureClick,
-                        onCastClick = onCastClick,
-                        isCasting = isCasting,
-                        onOrientationToggleClick = onOrientationToggleClick,
-                        isPortraitPlayback = isPortraitPlayback,
                         randomNextEpisodeMode = randomNextEpisodeMode,
                         onRandomNextEpisodeModeToggle = onRandomNextEpisodeModeToggle,
                         onInteraction = onInteraction,
@@ -694,24 +685,155 @@ private fun PlayerHeader(
                             onClick = onDiscTitlesClick,
                         )
                     }
-                    if (onSubmitIntroClick != null && !enhancedSettings.hidePlayerSubmitIntro) {
-                        PlayerHeaderIconButton(
-                            icon = Icons.Rounded.Flag,
-                            contentDescription = stringResource(Res.string.submit_intro_action),
-                            buttonSize = metrics.headerIconSize + 16.dp,
-                            iconSize = metrics.headerIconSize,
-                            onClick = onSubmitIntroClick,
-                        )
+                    val topButtons = PlayerSettingsRepository.uiState.collectAsState().value.legacyTopButtons
+                    topButtons.visibleButtons.forEach { button ->
+                        key(button) {
+                            when (button) {
+                                LegacyTopButton.SUBMIT_INTRO -> {
+                                    if (onSubmitIntroClick != null && !enhancedSettings.hidePlayerSubmitIntro) {
+                                        PlayerHeaderIconButton(
+                                            icon = Icons.Rounded.Flag,
+                                            contentDescription = stringResource(Res.string.submit_intro_action),
+                                            buttonSize = metrics.headerIconSize + 16.dp,
+                                            iconSize = metrics.headerIconSize,
+                                            onClick = onSubmitIntroClick,
+                                        )
+                                    }
+                                }
+                                LegacyTopButton.EXTERNAL_PLAYER -> {
+                                    if (onOpenInExternalPlayer != null && !enhancedSettings.hidePlayerExternalPlayer) {
+                                        PlayerHeaderIconButton(
+                                            icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                                            contentDescription = stringResource(Res.string.streams_open_external_player),
+                                            buttonSize = metrics.headerIconSize + 16.dp,
+                                            iconSize = metrics.headerIconSize,
+                                            onClick = onOpenInExternalPlayer,
+                                        )
+                                    }
+                                }
+                                LegacyTopButton.SWITCH_ENGINE -> {
+                                    if (onSwitchEngineClick != null && !enhancedSettings.hidePlayerEngineSwitch) {
+                                        PlayerHeaderIconButton(
+                                            icon = Icons.Rounded.SwapHoriz,
+                                            contentDescription = stringResource(Res.string.cd_switch_player_engine),
+                                            buttonSize = metrics.headerIconSize + 16.dp,
+                                            iconSize = metrics.headerIconSize,
+                                            onClick = onSwitchEngineClick,
+                                        )
+                                    }
+                                }
+                                LegacyTopButton.PARTY -> {
+                                    if (onPartyClick != null && !enhancedSettings.hidePlayerWatchParty) {
+                                        PlayerHeaderIconButton(
+                                            icon = Icons.Rounded.Groups,
+                                            contentDescription = stringResource(Res.string.party_title),
+                                            buttonSize = metrics.headerIconSize + 16.dp,
+                                            iconSize = metrics.headerIconSize,
+                                            onClick = onPartyClick,
+                                            tint = if (partyActive) MaterialTheme.colorScheme.primary else Color.White,
+                                        )
+                                    }
+                                }
+                                LegacyTopButton.CAST -> {
+                                    if (onCastClick != null && !enhancedSettings.hidePlayerCast) {
+                                        PlayerHeaderIconButton(
+                                            icon = if (isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
+                                            contentDescription = stringResource(Res.string.player_cast),
+                                            buttonSize = metrics.headerIconSize + 16.dp,
+                                            iconSize = metrics.headerIconSize,
+                                            onClick = onCastClick,
+                                        )
+                                    }
+                                }
+                                LegacyTopButton.PICTURE_IN_PICTURE -> {
+                                    if (onPictureInPictureClick != null && !enhancedSettings.hidePlayerPip) {
+                                        PlayerHeaderIconButton(
+                                            icon = Icons.Rounded.PictureInPictureAlt,
+                                            contentDescription = stringResource(Res.string.compose_player_picture_in_picture),
+                                            buttonSize = metrics.headerIconSize + 16.dp,
+                                            iconSize = metrics.headerIconSize,
+                                            onClick = onPictureInPictureClick,
+                                        )
+                                    }
+                                }
+                                LegacyTopButton.ORIENTATION -> {
+                                    if (onOrientationToggleClick != null && !enhancedSettings.hidePlayerOrientation) {
+                                        PlayerHeaderIconButton(
+                                            icon = playerOrientationToggleIcon(isPortraitPlayback),
+                                            contentDescription = stringResource(playerOrientationToggleLabel(isPortraitPlayback)),
+                                            buttonSize = metrics.headerIconSize + 16.dp,
+                                            iconSize = metrics.headerIconSize,
+                                            onClick = onOrientationToggleClick,
+                                        )
+                                    }
+                                }
+                                LegacyTopButton.RATE -> {
+                                    if (onRateClick != null && !enhancedSettings.hidePlayerRating) {
+                                        PlayerHeaderIconButton(
+                                            icon = if (userRating != null) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                            contentDescription = userRating?.let {
+                                                stringResource(Res.string.user_rating_action_rated, it)
+                                            } ?: stringResource(Res.string.user_rating_action_rate),
+                                            buttonSize = metrics.headerIconSize + 16.dp,
+                                            iconSize = metrics.headerIconSize,
+                                            onClick = onRateClick,
+                                        )
+                                    }
+                                }
+                                LegacyTopButton.PLAYBACK_INFO -> {
+                                    if (onInfoClick != null && !enhancedSettings.hidePlayerInfo) {
+                                        PlayerHeaderIconButton(
+                                            icon = Icons.Rounded.Info,
+                                            contentDescription = stringResource(Res.string.compose_player_playback_info),
+                                            buttonSize = metrics.headerIconSize + 16.dp,
+                                            iconSize = metrics.headerIconSize,
+                                            onClick = onInfoClick,
+                                        )
+                                    }
+                                }
+                                LegacyTopButton.VIDEO_SETTINGS -> {
+                                    if (onVideoSettingsClick != null && !enhancedSettings.hidePlayerVideoSettings) {
+                                        PlayerHeaderIconButton(
+                                            icon = Icons.Rounded.Tune,
+                                            contentDescription = stringResource(Res.string.player_action_video_settings),
+                                            buttonSize = metrics.headerIconSize + 16.dp,
+                                            iconSize = metrics.headerIconSize,
+                                            onClick = onVideoSettingsClick,
+                                        )
+                                    }
+                                }
+                                LegacyTopButton.CUSTOMIZE_BUTTONS -> {
+                                    if (onCustomizeToolbarClick != null && !isLocked) {
+                                        PlayerHeaderIconButton(
+                                            icon = Icons.Rounded.Build,
+                                            contentDescription = stringResource(Res.string.settings_playback_toolbar_layout),
+                                            buttonSize = metrics.headerIconSize + 16.dp,
+                                            iconSize = metrics.headerIconSize,
+                                            onClick = onCustomizeToolbarClick,
+                                        )
+                                    }
+                                }
+                                LegacyTopButton.LOCK -> {
+                                    if (!enhancedSettings.hidePlayerLock) {
+                                        PlayerHeaderIconButton(
+                                            icon = if (isLocked) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+                                            contentDescription = if (isLocked) {
+                                                stringResource(Res.string.compose_player_unlock_controls)
+                                            } else {
+                                                stringResource(Res.string.compose_player_lock_controls)
+                                            },
+                                            buttonSize = metrics.headerIconSize + 16.dp,
+                                            iconSize = metrics.headerIconSize,
+                                            onClick = onLockToggle,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
-                    if (onOpenInExternalPlayer != null && !enhancedSettings.hidePlayerExternalPlayer) {
-                        PlayerHeaderIconButton(
-                            icon = Icons.AutoMirrored.Rounded.OpenInNew,
-                            contentDescription = stringResource(Res.string.streams_open_external_player),
-                            buttonSize = metrics.headerIconSize + 16.dp,
-                            iconSize = metrics.headerIconSize,
-                            onClick = onOpenInExternalPlayer,
-                        )
-                    }
+                    // SHUFFLE (random next episode) has no upstream legacy-top
+                    // entry, so it stays here as a fixed button, gated by its
+                    // hide toggle like the loop buttons above.
                     if (onRandomNextEpisodeModeToggle != null && !enhancedSettings.hidePlayerShuffle) {
                         PlayerHeaderIconButton(
                             icon = Icons.Rounded.Shuffle,
@@ -725,103 +847,6 @@ private fun PlayerHeader(
                             selected = randomNextEpisodeMode,
                             tint = if (randomNextEpisodeMode) MaterialTheme.colorScheme.primary else Color.White,
                             onClick = onRandomNextEpisodeModeToggle,
-                        )
-                    }
-                    if (onSwitchEngineClick != null && !enhancedSettings.hidePlayerEngineSwitch) {
-                        PlayerHeaderIconButton(
-                            icon = Icons.Rounded.SwapHoriz,
-                            contentDescription = stringResource(Res.string.cd_switch_player_engine),
-                            buttonSize = metrics.headerIconSize + 16.dp,
-                            iconSize = metrics.headerIconSize,
-                            onClick = onSwitchEngineClick,
-                        )
-                    }
-                    if (onPartyClick != null && !enhancedSettings.hidePlayerWatchParty) {
-                        PlayerHeaderIconButton(
-                            icon = Icons.Rounded.Groups,
-                            contentDescription = stringResource(Res.string.party_title),
-                            buttonSize = metrics.headerIconSize + 16.dp,
-                            iconSize = metrics.headerIconSize,
-                            onClick = onPartyClick,
-                            tint = if (partyActive) MaterialTheme.colorScheme.primary else Color.White,
-                        )
-                    }
-                    if (onCastClick != null && !enhancedSettings.hidePlayerCast) {
-                        PlayerHeaderIconButton(
-                            icon = if (isCasting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
-                            contentDescription = stringResource(Res.string.player_cast),
-                            buttonSize = metrics.headerIconSize + 16.dp,
-                            iconSize = metrics.headerIconSize,
-                            onClick = onCastClick,
-                        )
-                    }
-                    if (onPictureInPictureClick != null && !enhancedSettings.hidePlayerPip) {
-                        PlayerHeaderIconButton(
-                            icon = Icons.Rounded.PictureInPictureAlt,
-                            contentDescription = stringResource(Res.string.compose_player_picture_in_picture),
-                            buttonSize = metrics.headerIconSize + 16.dp,
-                            iconSize = metrics.headerIconSize,
-                            onClick = onPictureInPictureClick,
-                        )
-                    }
-                    if (onOrientationToggleClick != null && !enhancedSettings.hidePlayerOrientation) {
-                        PlayerHeaderIconButton(
-                            icon = playerOrientationToggleIcon(isPortraitPlayback),
-                            contentDescription = stringResource(playerOrientationToggleLabel(isPortraitPlayback)),
-                            buttonSize = metrics.headerIconSize + 16.dp,
-                            iconSize = metrics.headerIconSize,
-                            onClick = onOrientationToggleClick,
-                        )
-                    }
-                    if (onRateClick != null && !enhancedSettings.hidePlayerRating) {
-                        PlayerHeaderIconButton(
-                            icon = if (userRating != null) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                            contentDescription = userRating?.let {
-                                stringResource(Res.string.user_rating_action_rated, it)
-                            } ?: stringResource(Res.string.user_rating_action_rate),
-                            buttonSize = metrics.headerIconSize + 16.dp,
-                            iconSize = metrics.headerIconSize,
-                            onClick = onRateClick,
-                        )
-                    }
-                    if (onInfoClick != null && !enhancedSettings.hidePlayerInfo) {
-                        PlayerHeaderIconButton(
-                            icon = Icons.Rounded.Info,
-                            contentDescription = stringResource(Res.string.compose_player_playback_info),
-                            buttonSize = metrics.headerIconSize + 16.dp,
-                            iconSize = metrics.headerIconSize,
-                            onClick = onInfoClick,
-                        )
-                    }
-                    if (onVideoSettingsClick != null && !enhancedSettings.hidePlayerVideoSettings) {
-                        PlayerHeaderIconButton(
-                            icon = Icons.Rounded.Build,
-                            contentDescription = stringResource(Res.string.player_action_video_settings),
-                            buttonSize = metrics.headerIconSize + 16.dp,
-                            iconSize = metrics.headerIconSize,
-                            onClick = onVideoSettingsClick,
-                        )
-                    }
-                    if (onCustomizeToolbarClick != null && !isLocked) {
-                        PlayerHeaderIconButton(
-                            icon = Icons.Rounded.Build,
-                            contentDescription = stringResource(Res.string.settings_playback_toolbar_layout),
-                            buttonSize = metrics.headerIconSize + 16.dp,
-                            iconSize = metrics.headerIconSize,
-                            onClick = onCustomizeToolbarClick,
-                        )
-                    }
-                    if (!enhancedSettings.hidePlayerLock) {
-                        PlayerHeaderIconButton(
-                            icon = if (isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                            contentDescription = if (isLocked) {
-                                stringResource(Res.string.compose_player_unlock_controls)
-                            } else {
-                                stringResource(Res.string.compose_player_lock_controls)
-                            },
-                            buttonSize = metrics.headerIconSize + 16.dp,
-                            iconSize = metrics.headerIconSize,
-                            onClick = onLockToggle,
                         )
                     }
                     NuvioBackButton(
@@ -1034,21 +1059,16 @@ private fun ProgressControls(
     onQualityClick: (() -> Unit)? = null,
     seekPreview: SeekPreviewController? = null,
     onTimelineTouchChange: (Boolean) -> Unit = {},
-    onPictureInPictureClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val aspectRatioPainter = appIconPainter(AppIconResource.PlayerAspectRatio)
     val subtitlesPainter = appIconPainter(AppIconResource.PlayerSubtitles)
     val audioPainter = appIconPainter(AppIconResource.PlayerAudioFilled)
     val sourcesPainter = appIconPainter(AppIconResource.PlayerSource)
-    val enhancedSettings by remember {
-        NuvioEnhancedSettingsRepository.ensureLoaded()
-        NuvioEnhancedSettingsRepository.uiState
-    }.collectAsStateWithLifecycle()
 
     Column(modifier = modifier) {
         Row(
-            modifier = Modifier.fillMaxWidth().offset(y = (-19).dp).padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxWidth().offset(y = (-19).dp).padding(horizontal = 12.dp).playerEndTimeAnchor(),
             verticalAlignment = Alignment.Bottom,
         ) {
             Box(modifier = Modifier.weight(1f)) {
@@ -1111,107 +1131,125 @@ private fun ProgressControls(
                         onClick = onRuntimeClick,
                     ),
             )
-            // Legacy bottom bar: same compact pill as before, now liquid glass.
-            Surface(
-                color = Color.Transparent,
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.align(Alignment.TopCenter).playerLiquidGlass(
+            val bottomButtons = PlayerSettingsRepository.uiState.collectAsState().value.legacyBottomButtons
+            if (bottomButtons.visibleButtons.isNotEmpty()) {
+                Surface(
+                    color = Color.Transparent,
                     shape = RoundedCornerShape(24.dp),
-                    refractionHeight = 10.dp,
-                    refractionAmount = 14.dp,
-                ),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.align(Alignment.TopCenter).playerLiquidGlass(
+                        shape = RoundedCornerShape(24.dp),
+                        refractionHeight = 10.dp,
+                        refractionAmount = 14.dp,
+                    ),
                 ) {
-                    if (onPictureInPictureClick != null && !enhancedSettings.hidePlayerPip) {
-                        PlayerActionPillButton(
-                            label = stringResource(Res.string.compose_player_picture_in_picture),
-                            icon = Icons.Rounded.PictureInPictureAlt,
-                            onClick = onPictureInPictureClick,
-                        )
-                    }
-                    if (onQualityClick != null) {
-                        PlayerActionPillButton(
-                            label = qualityLabel?.takeIf { it.isNotBlank() } ?: "Quality",
-                            icon = Icons.Rounded.HighQuality,
-                            onClick = onQualityClick,
-                        )
-                    }
-                    if (onSubtitleClick != null) {
-                        PlayerActionPillButton(
-                            label = stringResource(Res.string.compose_player_subs),
-                            painter = subtitlesPainter,
-                            onClick = onSubtitleClick,
-                        )
-                    }
-                    if (onAudioClick != null) {
-                        PlayerActionPillButton(
-                            label = stringResource(Res.string.compose_player_audio),
-                            painter = audioPainter,
-                            onClick = onAudioClick,
-                        )
-                    }
-                    if (onNightModeClick != null) {
-                        PlayerActionPillButton(
-                            label = stringResource(
-                                if (nightModeEnabled) Res.string.player_night_mode_on else Res.string.player_night_mode_off,
-                            ),
-                            icon = Icons.Rounded.NightsStay,
-                            onClick = onNightModeClick,
-                        )
-                    }
-                    if (!enhancedSettings.hidePlayerResizeMode) {
-                        PlayerActionPillButton(
-                            label = stringResource(resizeMode.labelRes),
-                            painter = aspectRatioPainter,
-                            onClick = onResizeModeClick,
-                        )
-                    }
-                    if (onSpeedClick != null && !enhancedSettings.hidePlayerSpeed) {
-                        Box {
-                            PlayerActionPillButton(
-                                label = formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed),
-                                icon = Icons.Rounded.Speed,
-                                onClick = onSpeedClick,
-                            )
-                            PlayerSpeedPopup(
-                                visible = speedPickerVisible,
-                                currentSpeed = playbackSnapshot.playbackSpeed,
-                                onSpeedSelected = onSpeedSelected,
-                                onDismiss = onSpeedPickerDismiss,
-                            )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        bottomButtons.visibleButtons.forEach { button ->
+                            key(button) {
+                                when (button) {
+                                    LegacyBottomButton.RESIZE -> {
+                                        PlayerActionPillButton(
+                                            label = stringResource(resizeMode.labelRes),
+                                            painter = aspectRatioPainter,
+                                            onClick = onResizeModeClick,
+                                        )
+                                    }
+                                    LegacyBottomButton.SPEED -> {
+                                        if (onSpeedClick != null) {
+                                            Box {
+                                                PlayerActionPillButton(
+                                                    label = formatPlaybackSpeedLabel(playbackSnapshot.playbackSpeed),
+                                                    icon = Icons.Rounded.Speed,
+                                                    onClick = onSpeedClick,
+                                                )
+                                                PlayerSpeedPopup(
+                                                    visible = speedPickerVisible,
+                                                    currentSpeed = playbackSnapshot.playbackSpeed,
+                                                    onSpeedSelected = onSpeedSelected,
+                                                    onDismiss = onSpeedPickerDismiss,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    LegacyBottomButton.SUBTITLES -> {
+                                        if (onSubtitleClick != null) {
+                                            PlayerActionPillButton(
+                                                label = stringResource(Res.string.compose_player_subs),
+                                                painter = subtitlesPainter,
+                                                onClick = onSubtitleClick,
+                                            )
+                                        }
+                                    }
+                                    LegacyBottomButton.AUDIO -> {
+                                        if (onAudioClick != null) {
+                                            PlayerActionPillButton(
+                                                label = stringResource(Res.string.compose_player_audio),
+                                                painter = audioPainter,
+                                                onClick = onAudioClick,
+                                            )
+                                        }
+                                    }
+                                    LegacyBottomButton.NIGHT_MODE -> {
+                                        if (onNightModeClick != null) {
+                                            PlayerActionPillButton(
+                                                label = stringResource(
+                                                    if (nightModeEnabled) Res.string.player_night_mode_on else Res.string.player_night_mode_off,
+                                                ),
+                                                icon = Icons.Rounded.NightsStay,
+                                                onClick = onNightModeClick,
+                                            )
+                                        }
+                                    }
+                                    LegacyBottomButton.SOURCES -> {
+                                        if (onSourcesClick != null) {
+                                            PlayerActionPillButton(
+                                                label = stringResource(Res.string.compose_player_sources),
+                                                painter = sourcesPainter,
+                                                onClick = onSourcesClick,
+                                            )
+                                        }
+                                    }
+                                    LegacyBottomButton.CHAPTERS -> {
+                                        if (onChaptersClick != null) {
+                                            PlayerActionPillButton(
+                                                label = stringResource(Res.string.player_chapters),
+                                                icon = Icons.AutoMirrored.Rounded.ListAlt,
+                                                onClick = onChaptersClick,
+                                            )
+                                        }
+                                    }
+                                    LegacyBottomButton.EPISODES -> {
+                                        if (onEpisodesClick != null) {
+                                            PlayerActionPillButton(
+                                                label = stringResource(Res.string.compose_player_episodes),
+                                                icon = Icons.Rounded.VideoLibrary,
+                                                onClick = onEpisodesClick,
+                                            )
+                                        }
+                                    }
+                                    LegacyBottomButton.LIVE_CHANNELS -> {
+                                        if (onLiveChannelsClick != null) {
+                                            PlayerActionPillButton(
+                                                label = stringResource(Res.string.compose_player_channels),
+                                                icon = Icons.Rounded.Tv,
+                                                onClick = onLiveChannelsClick,
+                                            )
+                                        }
+                                    }
+                                    LegacyBottomButton.QUALITY -> {
+                                        if (onQualityClick != null) {
+                                            PlayerActionPillButton(
+                                                label = qualityLabel?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.player_toolbar_button_quality),
+                                                onClick = onQualityClick,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
-                    }
-                    if (onSourcesClick != null) {
-                        PlayerActionPillButton(
-                            label = stringResource(Res.string.compose_player_sources),
-                            painter = sourcesPainter,
-                            onClick = onSourcesClick,
-                        )
-                    }
-                    if (onChaptersClick != null) {
-                        PlayerActionPillButton(
-                            label = stringResource(Res.string.player_chapters),
-                            icon = Icons.AutoMirrored.Rounded.ListAlt,
-                            onClick = onChaptersClick,
-                        )
-                    }
-                    if (onEpisodesClick != null) {
-                        PlayerActionPillButton(
-                            label = stringResource(Res.string.compose_player_episodes),
-                            icon = Icons.Rounded.VideoLibrary,
-                            onClick = onEpisodesClick,
-                        )
-                    }
-                    if (onLiveChannelsClick != null) {
-                        PlayerActionPillButton(
-                            label = stringResource(Res.string.compose_player_channels),
-                            icon = Icons.Rounded.Tv,
-                            onClick = onLiveChannelsClick,
-                        )
                     }
                 }
             }

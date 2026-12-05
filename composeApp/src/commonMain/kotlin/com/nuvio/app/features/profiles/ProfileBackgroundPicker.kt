@@ -147,11 +147,11 @@ private data class ThemeBackgroundPreset(
 )
 
 private val builtInThemePresets = listOf(
-    ThemeBackgroundPreset("preset:messenger", "Messenger", ThemeColors.Messenger),
-    ThemeBackgroundPreset("preset:amethyst", "Amethyst", ThemeColors.Amethyst),
-    ThemeBackgroundPreset("preset:blossom", "Blossom", ThemeColors.Blossom),
-    ThemeBackgroundPreset("preset:lagoon", "Lagoon", ThemeColors.Lagoon),
-    ThemeBackgroundPreset("preset:sunset", "Sunset", ThemeColors.Sunset),
+    ThemeBackgroundPreset("preset:messenger", "Messenger", ThemeColors.Ocean),
+    ThemeBackgroundPreset("preset:amethyst", "Amethyst", ThemeColors.Violet),
+    ThemeBackgroundPreset("preset:blossom", "Blossom", ThemeColors.Rose),
+    ThemeBackgroundPreset("preset:lagoon", "Lagoon", ThemeColors.Emerald),
+    ThemeBackgroundPreset("preset:sunset", "Sunset", ThemeColors.Amber),
     ThemeBackgroundPreset("preset:gold", "Gold", ThemeColors.Gold),
     ThemeBackgroundPreset("preset:jade", "Jade", ThemeColors.Jade),
     ThemeBackgroundPreset("preset:rose_gold", "Rose Gold", ThemeColors.RoseGold),

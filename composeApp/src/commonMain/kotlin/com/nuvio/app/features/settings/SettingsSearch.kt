@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -91,16 +92,17 @@ internal fun settingsSearchEntries(
     switchProfileAvailable: Boolean,
     checkForUpdatesAvailable: Boolean,
 ): List<SettingsSearchEntry> {
-    val accountCategory = stringResource(SettingsCategory.Account.labelRes)
-    val generalCategory = stringResource(SettingsCategory.General.labelRes)
+    val accountCategory = stringResource(SettingsCategory.You.labelRes)
+    val generalCategory = stringResource(SettingsCategory.Look.labelRes)
     val enhancedCategory = stringResource(SettingsCategory.Enhanced.labelRes)
-    val aboutCategory = stringResource(SettingsCategory.About.labelRes)
-    val advancedCategory = stringResource(SettingsCategory.Advanced.labelRes)
+    val aboutCategory = stringResource(SettingsCategory.System.labelRes)
+    val advancedCategory = stringResource(SettingsCategory.System.labelRes)
 
     val accountPage = stringResource(Res.string.compose_settings_page_account)
     val nuvioEnhancedPage = stringResource(Res.string.settings_nuvio_enhanced_title)
     val trackingPage = stringResource(Res.string.compose_settings_page_tracking)
-    val layoutPage = stringResource(Res.string.compose_settings_page_appearance)
+    val appearancePage = stringResource(Res.string.settings_appearance_title)
+    val layoutPage = stringResource(Res.string.compose_settings_page_layout)
     val advancedPage = stringResource(Res.string.compose_settings_page_advanced)
     val contentDiscoveryPage = stringResource(Res.string.compose_settings_page_content_discovery)
     val playbackPage = stringResource(Res.string.compose_settings_page_playback)
@@ -121,6 +123,7 @@ internal fun settingsSearchEntries(
     val mdbListPage = stringResource(Res.string.compose_settings_page_mdblist_ratings)
     val omdbPage = stringResource(Res.string.compose_settings_page_omdb)
 
+    val categories = SettingsCategory.entries.associateWith { stringResource(it.labelRes) }
     val entries = mutableListOf<SettingsSearchEntry>()
 
     fun add(
@@ -139,7 +142,7 @@ internal fun settingsSearchEntries(
             description = description,
             page = page,
             section = section,
-            category = category,
+            category = (target as? SettingsSearchTarget.Page)?.page?.category?.let(categories::getValue) ?: category,
             icon = icon,
             target = target,
         )
@@ -224,10 +227,24 @@ internal fun settingsSearchEntries(
     )
     addPage(
         page = SettingsPage.Appearance,
+        key = "appearance",
+        title = appearancePage,
+        description = stringResource(Res.string.settings_appearance_description),
+        icon = Icons.Rounded.Palette,
+    )
+    addPage(
+        page = SettingsPage.Layout,
         key = "layout",
         title = layoutPage,
-        description = stringResource(Res.string.compose_settings_root_appearance_description),
-        icon = Icons.Rounded.Palette,
+        description = stringResource(Res.string.compose_settings_root_layout_description),
+        icon = Icons.Default.GridView,
+    )
+    addPage(
+        page = SettingsPage.About,
+        key = "about",
+        title = stringResource(Res.string.compose_settings_category_about),
+        description = stringResource(Res.string.compose_settings_root_about_description),
+        icon = Icons.Rounded.Info,
     )
     addPage(
         page = SettingsPage.Advanced,
@@ -424,8 +441,25 @@ internal fun settingsSearchEntries(
         page = SettingsPage.Appearance,
         key = "theme",
         title = stringResource(Res.string.settings_appearance_section_theme),
-        pageLabel = layoutPage,
+        pageLabel = appearancePage,
         section = stringResource(Res.string.settings_appearance_section_theme),
+        icon = Icons.Rounded.Palette,
+    )
+    addRow(
+        page = SettingsPage.Appearance,
+        key = "app-background",
+        title = stringResource(Res.string.settings_app_background),
+        pageLabel = appearancePage,
+        section = stringResource(Res.string.settings_glass_ui_section),
+        icon = Icons.Rounded.Palette,
+    )
+    addRow(
+        page = SettingsPage.Appearance,
+        key = "glass-ui",
+        title = stringResource(Res.string.settings_glass_ui),
+        description = stringResource(Res.string.settings_glass_ui_description),
+        pageLabel = appearancePage,
+        section = stringResource(Res.string.settings_glass_ui_section),
         icon = Icons.Rounded.Palette,
     )
     addRow(
@@ -433,35 +467,62 @@ internal fun settingsSearchEntries(
         key = "amoled",
         title = stringResource(Res.string.settings_appearance_amoled_black),
         description = stringResource(Res.string.settings_appearance_amoled_description),
-        pageLabel = layoutPage,
+        pageLabel = appearancePage,
         section = stringResource(Res.string.settings_appearance_section_display),
         icon = Icons.Rounded.Palette,
     )
     addRow(
-        page = SettingsPage.Appearance,
+        page = SettingsPage.Layout,
         key = "dynamic-artwork-background",
         title = stringResource(Res.string.settings_appearance_dynamic_artwork_background),
         description = stringResource(Res.string.settings_appearance_dynamic_artwork_background_description),
         pageLabel = layoutPage,
-        section = stringResource(Res.string.settings_appearance_section_display),
-        icon = Icons.Rounded.Palette,
+        section = stringResource(Res.string.settings_appearance_section_home),
+        icon = Icons.Default.GridView,
+    )
+    addRow(
+        page = SettingsPage.Layout,
+        key = "catalog-accent",
+        title = stringResource(Res.string.settings_appearance_catalog_accent),
+        description = stringResource(Res.string.settings_appearance_catalog_accent_description),
+        pageLabel = layoutPage,
+        section = stringResource(Res.string.settings_appearance_section_home),
+        icon = Icons.Default.GridView,
     )
     if (liquidGlassNativeTabBarSupported) {
         addRow(
-            page = SettingsPage.Appearance,
+            page = SettingsPage.Layout,
             key = "liquid-glass",
             title = stringResource(Res.string.settings_appearance_tab_bar_behavior),
             description = stringResource(NuvioTabBarBehavior.Default.descriptionRes),
             pageLabel = layoutPage,
-            section = stringResource(Res.string.settings_appearance_section_display),
-            icon = Icons.Rounded.Palette,
+            section = stringResource(Res.string.settings_appearance_nav_bar_style),
+            icon = Icons.Default.GridView,
+        )
+    }
+    addRow(
+        page = SettingsPage.Appearance,
+        key = "app-icon",
+        title = stringResource(Res.string.settings_appearance_app_icon),
+        pageLabel = appearancePage,
+        section = stringResource(Res.string.settings_appearance_section_display),
+        icon = Icons.Rounded.Palette,
+    )
+    if (!isIos) {
+        addRow(
+            page = SettingsPage.Layout,
+            key = "navigation-bar",
+            title = stringResource(Res.string.settings_appearance_nav_bar_style),
+            pageLabel = layoutPage,
+            section = stringResource(Res.string.settings_appearance_nav_bar_style),
+            icon = Icons.Default.GridView,
         )
     }
     addRow(
         page = SettingsPage.Appearance,
         key = "app-language",
         title = stringResource(Res.string.settings_appearance_app_language),
-        pageLabel = layoutPage,
+        pageLabel = appearancePage,
         section = stringResource(Res.string.settings_appearance_section_display),
         icon = Icons.Rounded.Language,
     )

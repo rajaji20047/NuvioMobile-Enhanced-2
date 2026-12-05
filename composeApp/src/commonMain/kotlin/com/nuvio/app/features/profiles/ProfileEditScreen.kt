@@ -688,11 +688,11 @@ private fun ProfileIdentityCard(
         "preset:rose_gold" -> ThemeColors.RoseGold
         "preset:arctic_blue" -> ThemeColors.ArcticBlue
         "preset:graphite" -> ThemeColors.Graphite
-        "preset:messenger" -> ThemeColors.Messenger
-        "preset:amethyst" -> ThemeColors.Amethyst
-        "preset:blossom" -> ThemeColors.Blossom
-        "preset:lagoon" -> ThemeColors.Lagoon
-        "preset:sunset" -> ThemeColors.Sunset
+        "preset:messenger" -> ThemeColors.Ocean
+        "preset:amethyst" -> ThemeColors.Violet
+        "preset:blossom" -> ThemeColors.Rose
+        "preset:lagoon" -> ThemeColors.Emerald
+        "preset:sunset" -> ThemeColors.Amber
         else -> null
     }
 

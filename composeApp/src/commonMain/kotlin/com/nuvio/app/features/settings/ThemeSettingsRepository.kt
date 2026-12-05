@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.Color
 import com.nuvio.app.core.ui.AppTheme
 import com.nuvio.app.core.ui.CustomThemeColors
 import com.nuvio.app.core.ui.NativeTabBridge
-import com.nuvio.app.core.ui.ThemeAccentColor
 import com.nuvio.app.core.ui.ThemeColors
 import com.nuvio.app.core.ui.formatHexColor
 import com.nuvio.app.core.ui.glass.LiquidGlassEffectDefaults
@@ -16,8 +15,6 @@ import com.nuvio.app.core.ui.glass.encodeLiquidGlassEffectSettings
 import com.nuvio.app.core.ui.glass.migrateLegacyNavBarGlassEffects
 import com.nuvio.app.core.ui.nativeAccentGradientHex
 import com.nuvio.app.core.ui.parseHexColor
-import com.nuvio.app.core.ui.toThemeColor
-import com.nuvio.app.core.ui.toThemeHex
 import com.nuvio.app.features.membership.MemberAccessRepository
 import com.nuvio.app.features.membership.resolveAppTheme
 import com.nuvio.app.features.profiles.ProfileRepository
@@ -44,10 +41,10 @@ object ThemeSettingsRepository {
     private val _customThemeColors = MutableStateFlow(CustomThemeColors.solid(CustomThemeColors.Default.second))
     val customThemeColors: StateFlow<CustomThemeColors> = _customThemeColors.asStateFlow()
 
-    private val _customThemeFirstColor = MutableStateFlow(ThemeAccentColor.PINK.color)
+    private val _customThemeFirstColor = MutableStateFlow(Color(0xFFFF5F9E))
     val customThemeFirstColor: StateFlow<Color> = _customThemeFirstColor.asStateFlow()
 
-    private val _customThemeSecondColor = MutableStateFlow(ThemeAccentColor.CYAN.color)
+    private val _customThemeSecondColor = MutableStateFlow(Color(0xFF35D6E8))
     val customThemeSecondColor: StateFlow<Color> = _customThemeSecondColor.asStateFlow()
 
     private val _amoledEnabled = MutableStateFlow(false)
@@ -123,8 +120,8 @@ object ThemeSettingsRepository {
         hasLoaded = false
         _selectedThemePreference.value = null
         _selectedTheme.value = AppTheme.WHITE
-        _customThemeFirstColor.value = ThemeAccentColor.PINK.color
-        _customThemeSecondColor.value = ThemeAccentColor.CYAN.color
+        _customThemeFirstColor.value = Color(0xFFFF5F9E)
+        _customThemeSecondColor.value = Color(0xFF35D6E8)
         _customThemePreference.value = CustomThemeColors.Default
         _customThemeColors.value = CustomThemeColors.solid(CustomThemeColors.Default.second)
         _amoledEnabled.value = false
@@ -165,9 +162,9 @@ object ThemeSettingsRepository {
         hasLoaded = true
         applyProfileTheme(ProfileRepository.activeProfileId)
         _customThemeFirstColor.value = ThemeSettingsStorage.loadCustomThemeFirstColor()
-            .toThemeColor(ThemeAccentColor.PINK.color)
+            .toStoredThemeColor(Color(0xFFFF5F9E))
         _customThemeSecondColor.value = ThemeSettingsStorage.loadCustomThemeSecondColor()
-            .toThemeColor(ThemeAccentColor.CYAN.color)
+            .toStoredThemeColor(Color(0xFF35D6E8))
         _amoledEnabled.value = ThemeSettingsStorage.loadAmoledEnabled() ?: false
         val behavior = NuvioTabBarBehavior.fromKey(ThemeSettingsStorage.loadTabBarBehavior())
             ?: NuvioTabBarBehavior.fromLegacyEnabled(
@@ -211,7 +208,7 @@ object ThemeSettingsRepository {
         ensureLoaded()
         if (_customThemeFirstColor.value == color) return
         _customThemeFirstColor.value = color
-        ThemeSettingsStorage.saveCustomThemeFirstColor(color.toThemeHex())
+        ThemeSettingsStorage.saveCustomThemeFirstColor(formatHexColor(color.toRgbInt()))
         val updated = CustomThemeColors(
             first = color.toRgbInt(),
             second = _customThemeSecondColor.value.toRgbInt(),
@@ -224,7 +221,7 @@ object ThemeSettingsRepository {
         ensureLoaded()
         if (_customThemeSecondColor.value == color) return
         _customThemeSecondColor.value = color
-        ThemeSettingsStorage.saveCustomThemeSecondColor(color.toThemeHex())
+        ThemeSettingsStorage.saveCustomThemeSecondColor(formatHexColor(color.toRgbInt()))
         val updated = CustomThemeColors(
             first = _customThemeFirstColor.value.toRgbInt(),
             second = color.toRgbInt(),
@@ -239,8 +236,8 @@ object ThemeSettingsRepository {
         val second = Color((colors.second and 0xFFFFFF) or 0xFF000000.toInt())
         _customThemeFirstColor.value = first
         _customThemeSecondColor.value = second
-        ThemeSettingsStorage.saveCustomThemeFirstColor(first.toThemeHex())
-        ThemeSettingsStorage.saveCustomThemeSecondColor(second.toThemeHex())
+        ThemeSettingsStorage.saveCustomThemeFirstColor(formatHexColor(first.toRgbInt()))
+        ThemeSettingsStorage.saveCustomThemeSecondColor(formatHexColor(second.toRgbInt()))
         val selectedColors = resolveCustomThemeColors(
             colors,
             MemberAccessRepository.access.value.tier,
@@ -495,14 +492,33 @@ private fun Color.toRgbInt(): Int {
     return (r shl 16) or (g shl 8) or b
 }
 
-private fun AppTheme.nativeTabAccentHex(customFirst: Color = ThemeAccentColor.PINK.color): String =
-    ThemeColors.getColorPalette(this, customFirst = customFirst).nativeAccentHex
+// Former internal stored-color parser: parses a stored custom-theme color
+// ("#RRGGBB", or a legacy accent-color name) with [fallback] when missing
+// or unparsable. Private to this file; the public helper is gone.
+private fun String?.toStoredThemeColor(fallback: Color): Color {
+    val value = this?.trim().orEmpty()
+    when (value) {
+        "PINK" -> return Color(0xFFFF5F9E)
+        "PURPLE" -> return Color(0xFF9B5CFF)
+        "BLUE" -> return Color(0xFF397CFF)
+        "CYAN" -> return Color(0xFF35D6E8)
+        "GREEN" -> return Color(0xFF57D67A)
+        "YELLOW" -> return Color(0xFFFFD447)
+        "RED" -> return Color(0xFFFF5263)
+        "WHITE" -> return Color(0xFFF4F7FF)
+    }
+    val rgb = parseHexColor(value) ?: return fallback
+    return Color(rgb or 0xFF000000.toInt())
+}
+
+private fun AppTheme.nativeTabAccentHex(): String =
+    ThemeColors.getColorPalette(this).nativeAccentHex
 
 private fun String?.toAppTheme(): AppTheme = when (this) {
-    "AURORA", "LAVENDER" -> AppTheme.MESSENGER
-    "PRISM" -> AppTheme.AMETHYST
-    "NEBULA", "ORCHID" -> AppTheme.BLOSSOM
-    "OPAL", "TWILIGHT" -> AppTheme.LAGOON
-    "ULTRAVIOLET" -> AppTheme.SUNSET
+    "AURORA", "LAVENDER" -> AppTheme.OCEAN
+    "PRISM" -> AppTheme.VIOLET
+    "NEBULA", "ORCHID" -> AppTheme.ROSE
+    "OPAL", "TWILIGHT" -> AppTheme.EMERALD
+    "ULTRAVIOLET" -> AppTheme.AMBER
     else -> this?.let { stored -> AppTheme.entries.firstOrNull { it.name == stored } } ?: AppTheme.WHITE
 }
