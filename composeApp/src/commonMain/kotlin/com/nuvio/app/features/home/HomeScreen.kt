@@ -4,12 +4,44 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.stopScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,11 +50,19 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.features.cloudstream.CloudStreamPluginItem
+import com.nuvio.app.features.cloudstream.CloudStreamRepository
 import com.nuvio.app.core.auth.AuthRepository
 import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.network.NetworkCondition
@@ -38,9 +78,7 @@ import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.core.ui.rememberHeroStretchState
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
-import com.nuvio.app.core.ui.collectMappedAsState
 import com.nuvio.app.features.addons.AddonRepository
-import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.addons.firstEnabledManifestError
@@ -56,13 +94,22 @@ import com.nuvio.app.features.details.SeriesPrimaryAction
 import com.nuvio.app.features.details.seriesPrimaryAction
 import com.nuvio.app.features.home.components.HomeCatalogRowSection
 import com.nuvio.app.features.home.components.HomeContinueWatchingSection
+import com.nuvio.app.features.home.components.HomeConciergeSection
+import com.nuvio.app.features.home.buildHomeConciergeState
+import com.nuvio.app.features.home.buildHomeReleaseRadarItems
+import com.nuvio.app.features.home.buildHomeSmartShelves
+import com.nuvio.app.features.home.components.HomeSmartShelfComposerSection
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import com.nuvio.app.features.home.components.HomeHeroReservedSpace
 import com.nuvio.app.features.home.components.HomeHeroSection
 import com.nuvio.app.features.home.components.HomeSkeletonHero
+import com.nuvio.app.features.settings.NuvioHeroArtworkSource
+import com.nuvio.app.features.settings.filteredByNuvioEnhancedReleaseRadar
 import com.nuvio.app.features.home.components.HomeSkeletonRow
 import com.nuvio.app.features.home.components.HomeContinueWatchingSectionBottomPadding
 import com.nuvio.app.features.home.components.ContinueWatchingLayout
+import com.nuvio.app.features.library.LibraryRepository
+import com.nuvio.app.features.settings.NuvioEnhancedSettingsRepository
 import com.nuvio.app.features.tracking.TrackingSettingsRepository
 import com.nuvio.app.features.tracking.WatchProgressSource
 import com.nuvio.app.features.watched.WatchedItem
@@ -73,7 +120,6 @@ import com.nuvio.app.features.watched.resolveWatchedBadgesBulk
 import com.nuvio.app.features.watched.watchedItemKey
 import com.nuvio.app.features.watchprogress.CachedInProgressItem
 import com.nuvio.app.features.watchprogress.CachedNextUpItem
-import com.nuvio.app.features.watchprogress.ContinueWatchingClickAction
 import com.nuvio.app.features.watchprogress.ContinueWatchingEnrichmentCache
 import com.nuvio.app.features.watchprogress.CurrentDateProvider
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
@@ -112,10 +158,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeSource
 import com.nuvio.app.features.home.components.continueWatchingHeroViewportReserveHeight
 import com.nuvio.app.features.home.components.homeSectionHorizontalPaddingForWidth
 import com.nuvio.app.features.home.components.rememberContinueWatchingLayout
@@ -149,11 +192,9 @@ fun HomeScreen(
         }
     }
 
-    val addonSignals by AddonRepository.uiState.collectMappedAsState { state ->
-        state.addons.enabledAddons().toHomeAddonSignals()
-    }
+    val addonsUiState by AddonRepository.uiState.collectAsStateWithLifecycle()
     val homeUiState by HomeRepository.uiState.collectAsStateWithLifecycle()
-    HomeHeroMetaLoadEffect(homeUiState.heroItems)
+    val homeHeroState = rememberHomeHeroState(homeUiState.heroItems)
     val homeSettingsUiState by remember {
         HomeCatalogSettingsRepository.snapshot()
         HomeCatalogSettingsRepository.uiState
@@ -175,12 +216,43 @@ fun HomeScreen(
     val watchProgressUiState by WatchProgressRepository.uiState.collectAsStateWithLifecycle()
     val effectiveWatchProgressSource = watchProgressUiState.source
     val cloudLibraryUiState by CloudLibraryRepository.uiState.collectAsStateWithLifecycle()
+    val libraryUiState by remember {
+        LibraryRepository.ensureLoaded()
+        LibraryRepository.uiState
+    }.collectAsStateWithLifecycle()
     val networkStatusUiState by NetworkStatusRepository.uiState.collectAsStateWithLifecycle()
     val trackingSettingsUiState by remember {
         TrackingSettingsRepository.ensureLoaded()
         TrackingSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
+    val enhancedSettings by remember {
+        NuvioEnhancedSettingsRepository.ensureLoaded()
+        NuvioEnhancedSettingsRepository.uiState
+    }.collectAsStateWithLifecycle()
     var observedOfflineState by remember { mutableStateOf(false) }
+    var cloudStreamProviderMenuExpanded by remember { mutableStateOf(false) }
+    val cloudStreamUiState by CloudStreamRepository.uiState.collectAsStateWithLifecycle()
+    val runnableCloudStreamProviders = remember(cloudStreamUiState.registryRevision) {
+        cloudStreamUiState.plugins
+            .filter(CloudStreamPluginItem::isRunnable)
+            .sortedBy { it.metadata.name.lowercase() }
+    }
+    val selectedCloudStreamProviderId by HomeRepository.selectedCloudStreamProviderId.collectAsStateWithLifecycle()
+
+    LaunchedEffect(runnableCloudStreamProviders, selectedCloudStreamProviderId) {
+        if (runnableCloudStreamProviders.isNotEmpty()) {
+            if (selectedCloudStreamProviderId == null) {
+                HomeRepository.setSelectedCloudStreamProvider(runnableCloudStreamProviders.first().metadata.id.value)
+            } else if (selectedCloudStreamProviderId != "off" &&
+                selectedCloudStreamProviderId != "all" &&
+                runnableCloudStreamProviders.none { it.metadata.id.value == selectedCloudStreamProviderId }
+            ) {
+                HomeRepository.setSelectedCloudStreamProvider(runnableCloudStreamProviders.first().metadata.id.value)
+            }
+        } else if (selectedCloudStreamProviderId != null && selectedCloudStreamProviderId != "off") {
+            HomeRepository.setSelectedCloudStreamProvider(null)
+        }
+    }
 
     ScreenActivityEffect(scrollToTopRequests) { active ->
         if (!active) return@ScreenActivityEffect
@@ -201,7 +273,7 @@ fun HomeScreen(
             NetworkCondition.Online -> {
                 if (observedOfflineState) {
                     observedOfflineState = false
-                    HomeRepository.refresh(AddonRepository.uiState.value.addons.enabledAddons(), force = true)
+                    HomeRepository.refresh(addonsUiState.addons.enabledAddons(), force = true)
                 }
             }
 
@@ -233,12 +305,9 @@ fun HomeScreen(
         watchProgressUiState.hiddenContentIds,
         continueWatchingCutoffEpochMs,
     ) {
-        val droppedShows = HashMap<String, Boolean>()
         val visibleProviderEntries = watchProgressUiState.entries.filterNot { entry ->
             entry.parentMetaId in watchProgressUiState.hiddenContentIds ||
-                droppedShows.getOrPut(entry.parentMetaId) {
-                    WatchProgressRepository.isDroppedShow(entry.parentMetaId)
-                }
+                WatchProgressRepository.isDroppedShow(entry.parentMetaId)
         }
         filterEntriesForContinueWatchingWindow(
             entries = visibleProviderEntries,
@@ -560,8 +629,7 @@ fun HomeScreen(
         CalendarRepository.premiereRefreshIds.collect { ids -> CalendarRepository.refresh(ids) }
     }
 
-    val cwPosterPattern by remember {
-        val repo = com.nuvio.app.core.poster.CustomPosterUrlRepository
+    val cwPosterPattern by com.nuvio.app.core.poster.CustomPosterUrlRepository.let { repo ->
         repo.ensureLoaded()
         kotlinx.coroutines.flow.combine(repo.pattern, repo.enabledScreens) { pattern, screens ->
             if (com.nuvio.app.core.poster.CustomPosterScreen.CONTINUE_WATCHING in screens) pattern else ""
@@ -614,6 +682,75 @@ fun HomeScreen(
     }
     val hasContinueWatchingRows = continueWatchingItems.isNotEmpty() || upcomingItems.isNotEmpty()
 
+    val homeReleaseRadarItems = remember(
+        continueWatchingItems,
+        libraryUiState.items,
+        homeUiState.sections,
+        enhancedSettings.enhancedHomeFeaturesEnabled,
+        enhancedSettings.releaseRadarHomeSignalsEnabled,
+        enhancedSettings.releaseRadarLibraryOnly,
+        enhancedSettings.releaseRadarWindowDays,
+        enhancedSettings.releaseRadarContentFilter,
+    ) {
+        if (!enhancedSettings.enhancedHomeFeaturesEnabled || !enhancedSettings.releaseRadarHomeSignalsEnabled) {
+            emptyList()
+        } else {
+            buildHomeReleaseRadarItems(
+                todayIsoDate = CurrentDateProvider.todayIsoDate(),
+                continueWatchingItems = continueWatchingItems,
+                libraryItems = libraryUiState.items,
+                catalogSections = homeUiState.sections,
+                resolvedLibraryDetails = emptyMap(),
+            ).filteredByNuvioEnhancedReleaseRadar(enhancedSettings)
+        }
+    }
+
+    val homeSmartShelves = remember(
+        continueWatchingItems,
+        libraryUiState.items,
+        homeUiState.sections,
+        enhancedSettings.enhancedHomeFeaturesEnabled,
+        enhancedSettings.smartShelvesEnabled,
+        enhancedSettings.quietHomeModeEnabled,
+    ) {
+        if (!enhancedSettings.enhancedHomeFeaturesEnabled || !enhancedSettings.smartShelvesEnabled || enhancedSettings.quietHomeModeEnabled) {
+            emptyList()
+        } else {
+            buildHomeSmartShelves(
+                continueWatchingItems = continueWatchingItems,
+                libraryItems = libraryUiState.items,
+                catalogSections = homeUiState.sections,
+            )
+        }
+    }
+
+    val homeConciergeState = remember(
+        activeProfileId,
+        profileState.activeProfile?.name,
+        continueWatchingItems,
+        homeReleaseRadarItems,
+        libraryUiState.items,
+        homeUiState.sections,
+        enhancedSettings,
+    ) {
+        if (!enhancedSettings.enhancedHomeFeaturesEnabled || !enhancedSettings.nuvioConciergeEnabled || enhancedSettings.quietHomeModeEnabled) {
+            null
+        } else {
+            runCatching {
+                buildHomeConciergeState(
+                    profileName = profileState.activeProfile?.name ?: "Profile",
+                    continueWatchingItems = continueWatchingItems,
+                    releaseRadarItems = homeReleaseRadarItems,
+                    libraryItems = libraryUiState.items,
+                    catalogSections = homeUiState.sections,
+                    smartResumeEnabled = enhancedSettings.smartResumeEnabled,
+                    releaseRadarEnabled = enhancedSettings.releaseRadarHomeSignalsEnabled,
+                    profileStatsEnabled = enhancedSettings.profileStatsEnabled,
+                )
+            }.getOrNull()
+        }
+    }
+
     ScreenActivityEffect(activeProfileId, continueWatchingItems.isNotEmpty(), hasUserScrolledContinueWatching) { active ->
         if (!active) return@ScreenActivityEffect
         if (!hasUserScrolledContinueWatching && continueWatchingItems.isNotEmpty()) {
@@ -648,8 +785,26 @@ fun HomeScreen(
             }
         }
     }
-    val metaProviderKey = addonSignals.metaProviderKey
-    val metaProviderReadinessKey = addonSignals.metaProviderReadinessKey
+    val enabledAddons = remember(addonsUiState.addons) {
+        addonsUiState.addons.enabledAddons()
+    }
+    val availableManifests = remember(enabledAddons) {
+        enabledAddons.mapNotNull { addon -> addon.manifest }
+    }
+
+    val metaProviderKey = remember(availableManifests) {
+        availableManifests
+            .filter { manifest -> manifest.resources.any { resource -> resource.name == "meta" } }
+            .map { manifest -> manifest.transportUrl }
+            .sorted()
+    }
+    val metaProviderReadinessKey = remember(enabledAddons) {
+        enabledAddons
+            .sortedBy { addon -> addon.manifestUrl }
+            .joinToString(separator = "|") { addon ->
+                "${addon.manifestUrl}:${addon.manifest != null}:${addon.isRefreshing}:${addon.errorMessage.orEmpty()}"
+            }
+    }
     var nextUpResolutionRetryAttempt by remember(
         activeProfileId,
         effectiveWatchProgressSource,
@@ -802,35 +957,21 @@ fun HomeScreen(
                     }
                 }
 
-                var remaining = candidates.size
-                var lastPublish = TimeSource.Monotonic.markNow()
-                while (remaining > 0) {
-                    var shouldPublish = false
-                    var resolution: HomeNextUpCandidateResolution? = results.receive()
-                    while (resolution != null) {
-                        remaining -= 1
-                        if (resolution.attempt.isConclusive) {
-                            processedFreshContentIds += resolution.candidate.content.id
-                            shouldPublish = true
-                        }
-                        resolution.attempt.resolved?.let { (contentId, item) ->
-                            if (cachedResolvedNextUpItems.size + freshResults.size < HomeContinueWatchingMaxRecentProgressItems) {
-                                val previous = freshResults.put(contentId, item)
-                                if (previous != item) shouldPublish = true
-                            }
-                        }
-                        resolution = if (remaining == 0) {
-                            null
-                        } else {
-                            results.tryReceive().getOrNull()
-                                ?: withTimeoutOrNull(NEXT_UP_PUBLISH_INTERVAL - lastPublish.elapsedNow()) {
-                                    results.receive()
-                                }
+                repeat(candidates.size) {
+                    val resolution = results.receive()
+                    if (resolution.attempt.isConclusive) {
+                        processedFreshContentIds += resolution.candidate.content.id
+                    }
+
+                    var changed = false
+                    resolution.attempt.resolved?.let { (contentId, item) ->
+                        if (cachedResolvedNextUpItems.size + freshResults.size < HomeContinueWatchingMaxRecentProgressItems) {
+                            val previous = freshResults.put(contentId, item)
+                            changed = previous != item
                         }
                     }
 
-                    if (shouldPublish) {
-                        lastPublish = TimeSource.Monotonic.markNow()
+                    if (changed || resolution.attempt.isConclusive) {
                         val resolvedResults = cachedResolvedNextUpItems + freshResults
                         val conclusiveContentIds = cachedResolvedNextUpItems.keys + processedFreshContentIds
                         val progressiveResults = mergeHomeNextUpItemsWithCache(
@@ -928,14 +1069,14 @@ fun HomeScreen(
         }
     }
 
-    val hasActiveAddons = addonSignals.hasActiveAddons
+    val hasActiveAddons = enabledAddons.any { it.manifest != null } || runnableCloudStreamProviders.isNotEmpty()
     val serversUiState by remember {
         ServerRepository.ensureLoaded()
         ServerRepository.uiState
     }.collectAsStateWithLifecycle()
     val hasServerLibraries = serversUiState.enabledConnections.any { it.selectedLibraries.isNotEmpty() }
-    val addonManifestsLoading = addonSignals.manifestsLoading
-    val addonManifestErrorMessage = addonSignals.manifestErrorMessage
+    val addonManifestsLoading = enabledAddons.any { it.isRefreshing }
+    val addonManifestErrorMessage = enabledAddons.firstEnabledManifestError()
     val isResolvingHeroSources = addonManifestsLoading || homeUiState.isLoading
     var firstCatalogReported by remember { mutableStateOf(false) }
 
@@ -953,6 +1094,10 @@ fun HomeScreen(
     }
     val sectionsMap = remember(homeUiState.sections) {
         homeUiState.sections.associateBy(HomeCatalogSection::key)
+    }
+    val cloudStreamHomeSections = remember(homeUiState.sections) {
+        homeUiState.sections
+            .filter { it.key.startsWith("cloudstream:") && it.items.isNotEmpty() }
     }
     val enabledHomeItems = remember(homeSettingsUiState.items) {
         homeSettingsUiState.items.filter { it.enabled }
@@ -1059,7 +1204,6 @@ fun HomeScreen(
             ) {
                 if (showHeroSlot) {
                     item(key = "home_hero", contentType = "hero") {
-                        val homeHeroState = rememberHomeHeroState(homeUiState.heroItems)
                         Crossfade(
                             targetState = showHeroSkeleton,
                             modifier = Modifier.nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current),
@@ -1071,7 +1215,11 @@ fun HomeScreen(
                                     modifier = Modifier,
                                     viewportHeight = maxHeight,
                                     mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
-                                    heroStyle = homeSettingsUiState.heroStyle,
+                                    heroStyle = if (enhancedSettings.originalNuvioHeroBannerEnabled) {
+                                        HomeHeroStyle.FULL_BLEED
+                                    } else {
+                                        homeSettingsUiState.heroStyle
+                                    },
                                 )
 
                                 homeUiState.heroItems.isNotEmpty() -> HomeHeroSection(
@@ -1079,18 +1227,71 @@ fun HomeScreen(
                                     modifier = Modifier,
                                     viewportHeight = maxHeight,
                                     mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
-                                    heroStyle = homeSettingsUiState.heroStyle,
+                                    heroStyle = when {
+                                        enhancedSettings.originalNuvioHeroBannerEnabled -> HomeHeroStyle.FULL_BLEED
+                                        enhancedSettings.streamingShowcaseHeroEnabled -> HomeHeroStyle.FULL_BLEED
+                                        else -> homeSettingsUiState.heroStyle
+                                    },
                                     listState = homeListState,
                                     stretchPx = { heroStretchState.stretchPx },
                                     // animateCollectionGifs doubles as "Home is the visible route" — it already
                                     // turns false whenever a screen (like Details) is pushed on top of it, which
                                     // is also exactly when hero trailer playback must stop, not just pause.
-                                    trailerPlaybackEnabled = homeSettingsUiState.heroTrailerPlaybackEnabled &&
+                                    // Original Nuvio hero (screenshot): full-bleed backdrop, Balanced
+                                    // display, non-compact metadata, ratings below the meta line, no
+                                    // overview and no Details pill, home-settings trailer only.
+                                    // These override the saved Enhanced values only while the
+                                    // Original toggle is ON; turning it OFF restores them untouched.
+                                    trailerPlaybackEnabled = (if (enhancedSettings.originalNuvioHeroBannerEnabled) {
+                                        homeSettingsUiState.heroTrailerPlaybackEnabled
+                                    } else {
+                                        homeSettingsUiState.heroTrailerPlaybackEnabled ||
+                                            (enhancedSettings.streamingShowcaseHeroEnabled && enhancedSettings.streamingShowcaseVideoPreviewEnabled)
+                                    }) &&
                                         animateCollectionGifs,
                                     trailerStartDelaySeconds = homeSettingsUiState.heroTrailerStartDelaySeconds,
-                                    trailerStartUnmuted = homeSettingsUiState.heroTrailerStartUnmuted,
-                                    showImdbRating = homeHeroState.showImdbRating,
-                                    showMdbListRatings = homeHeroState.showMdbListRatings,
+                                    trailerStartUnmuted = if (enhancedSettings.originalNuvioHeroBannerEnabled) {
+                                        homeSettingsUiState.heroTrailerStartUnmuted
+                                    } else {
+                                        enhancedSettings.streamingShowcaseVideoPreviewSoundEnabled || homeSettingsUiState.heroTrailerStartUnmuted
+                                    },
+                                    showImdbRating = homeHeroState.showImdbRating &&
+                                        (enhancedSettings.originalNuvioHeroBannerEnabled || enhancedSettings.showHeroRatings),
+                                    showMdbListRatings = homeHeroState.showMdbListRatings &&
+                                        (enhancedSettings.originalNuvioHeroBannerEnabled || enhancedSettings.showHeroRatings),
+                                    preferredArtworkSource = if (enhancedSettings.originalNuvioHeroBannerEnabled) {
+                                        NuvioHeroArtworkSource.Backdrop
+                                    } else if (enhancedSettings.posterArtHeroEnabled) {
+                                        NuvioHeroArtworkSource.Poster
+                                    } else {
+                                        enhancedSettings.heroArtworkSource
+                                    },
+                                    showHeroOverview = if (enhancedSettings.originalNuvioHeroBannerEnabled) {
+                                        false
+                                    } else {
+                                        enhancedSettings.showHeroOverview
+                                    },
+                                    showHeroDetailsButton = if (enhancedSettings.originalNuvioHeroBannerEnabled) {
+                                        false
+                                    } else {
+                                        enhancedSettings.showHeroDetailsButton
+                                    },
+                                    heroRefreshHapticsEnabled = enhancedSettings.heroRefreshHapticsEnabled,
+                                    heroDisplayMode = if (enhancedSettings.originalNuvioHeroBannerEnabled) {
+                                        com.nuvio.app.features.settings.NuvioHeroDisplayMode.Balanced
+                                    } else {
+                                        enhancedSettings.heroDisplayMode
+                                    },
+                                    compactHeroMetadata = if (enhancedSettings.originalNuvioHeroBannerEnabled) {
+                                        false
+                                    } else {
+                                        enhancedSettings.compactHeroMetadata
+                                    },
+                                    ratingsAboveMetadata = if (enhancedSettings.originalNuvioHeroBannerEnabled) {
+                                        false
+                                    } else {
+                                        enhancedSettings.ratingsAboveMetadata
+                                    },
                                     onItemClick = onPosterClick,
                                     onActiveArtworkChange = onActiveHeroArtworkChange,
                                 )
@@ -1099,7 +1300,11 @@ fun HomeScreen(
                                     modifier = Modifier,
                                     viewportHeight = maxHeight,
                                     mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
-                                    heroStyle = homeSettingsUiState.heroStyle,
+                                    heroStyle = if (enhancedSettings.originalNuvioHeroBannerEnabled) {
+                                        HomeHeroStyle.FULL_BLEED
+                                    } else {
+                                        homeSettingsUiState.heroStyle
+                                    },
                                 )
                             }
                         }
@@ -1117,9 +1322,10 @@ fun HomeScreen(
                             layout = continueWatchingLayout,
                             continueWatchingListState = continueWatchingListState,
                             upcomingListState = upcomingListState,
+                            showReadyBadge = enhancedSettings.showContinueWatchingReadyBadge,
                             onItemClick = onContinueWatchingClick,
                             onItemLongPress = onContinueWatchingLongPress,
-                        disintegrationRequest = continueWatchingDisintegrationRequest,
+                            disintegrationRequest = continueWatchingDisintegrationRequest,
                         )
                         items(3, contentType = { HOME_SKELETON_ROW_CONTENT_TYPE }) {
                             HomeSkeletonRow(
@@ -1138,9 +1344,10 @@ fun HomeScreen(
                             layout = continueWatchingLayout,
                             continueWatchingListState = continueWatchingListState,
                             upcomingListState = upcomingListState,
+                            showReadyBadge = enhancedSettings.showContinueWatchingReadyBadge,
                             onItemClick = onContinueWatchingClick,
                             onItemLongPress = onContinueWatchingLongPress,
-                        disintegrationRequest = continueWatchingDisintegrationRequest,
+                            disintegrationRequest = continueWatchingDisintegrationRequest,
                         )
                         item {
                             when {
@@ -1190,7 +1397,7 @@ fun HomeScreen(
                                     modifier = Modifier.padding(horizontal = 16.dp),
                                     onRetry = {
                                         NetworkStatusRepository.requestRefresh(force = true)
-                                        HomeRepository.refresh(AddonRepository.uiState.value.addons.enabledAddons(), force = true)
+                                        HomeRepository.refresh(addonsUiState.addons.enabledAddons(), force = true)
                                     },
                                 )
                             } else {
@@ -1209,7 +1416,7 @@ fun HomeScreen(
                                     onActionClick = if (loadFailed) {
                                         {
                                             NetworkStatusRepository.requestRefresh(force = true)
-                                            HomeRepository.refresh(AddonRepository.uiState.value.addons.enabledAddons(), force = true)
+                                            HomeRepository.refresh(addonsUiState.addons.enabledAddons(), force = true)
                                         }
                                     } else {
                                         null
@@ -1229,10 +1436,33 @@ fun HomeScreen(
                             layout = continueWatchingLayout,
                             continueWatchingListState = continueWatchingListState,
                             upcomingListState = upcomingListState,
+                            showReadyBadge = enhancedSettings.showContinueWatchingReadyBadge,
                             onItemClick = onContinueWatchingClick,
                             onItemLongPress = onContinueWatchingLongPress,
-                        disintegrationRequest = continueWatchingDisintegrationRequest,
+                            disintegrationRequest = continueWatchingDisintegrationRequest,
                         )
+
+                        if (homeConciergeState != null) {
+                            item(key = "home_concierge_section", contentType = "concierge") {
+                                HomeConciergeSection(
+                                    state = homeConciergeState,
+                                    sectionPadding = homeSectionPadding,
+                                    onPosterClick = onPosterClick,
+                                    onContinueWatchingClick = onContinueWatchingClick,
+                                    modifier = Modifier.padding(bottom = 14.dp),
+                                )
+                            }
+                        }
+
+                        if (homeSmartShelves.isNotEmpty()) {
+                            item(key = "home_smart_shelves_section", contentType = "smart_shelves") {
+                                HomeSmartShelfComposerSection(
+                                    shelves = homeSmartShelves,
+                                    sectionPadding = homeSectionPadding,
+                                    onPosterClick = onPosterClick,
+                                )
+                            }
+                        }
 
                         keyedEnabledHomeItems.forEach { keyedSettingsItem ->
                             val settingsItem = keyedSettingsItem.value
@@ -1256,6 +1486,7 @@ fun HomeScreen(
                                         HomeCatalogRowSection(
                                             section = section,
                                             entries = section.items.take(HOME_CATALOG_PREVIEW_LIMIT),
+                                            posterCardStyle = posterCardStyle,
                                             modifier = Modifier.padding(bottom = 12.dp),
                                             sectionPadding = homeSectionPadding,
                                             onViewAllClick = if (section.canOpenCatalog(HOME_CATALOG_PREVIEW_LIMIT)) {
@@ -1272,6 +1503,308 @@ fun HomeScreen(
                                 }
                             }
                         }
+
+
+                        cloudStreamHomeSections.forEach { section ->
+                            item(key = section.key, contentType = "catalog") {
+                                HomeCatalogRowSection(
+                                    section = section,
+                                    entries = section.items.take(HOME_CATALOG_PREVIEW_LIMIT),
+                                    posterCardStyle = posterCardStyle,
+                                    modifier = Modifier.padding(bottom = 12.dp),
+                                    sectionPadding = homeSectionPadding,
+                                    onViewAllClick = if (section.canOpenCatalog(HOME_CATALOG_PREVIEW_LIMIT)) {
+                                        onCatalogClick?.let { { it(section) } }
+                                    } else {
+                                        null
+                                    },
+                                    watchedKeys = watchedUiState.watchedKeys,
+                                    fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                                    onPosterClick = onPosterClick,
+                                    onPosterLongClick = onPosterLongClick,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        val hasDiscoveryProviders = runnableCloudStreamProviders.isNotEmpty()
+        if (hasDiscoveryProviders) {
+            if (cloudStreamProviderMenuExpanded) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            cloudStreamProviderMenuExpanded = false
+                        },
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = 16.dp,
+                        bottom = nativeBottomNavigationOverlayHeight + 16.dp,
+                    ),
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    val themeAccent = MaterialTheme.colorScheme.primary
+                    val themeSurface = MaterialTheme.colorScheme.surface
+                    val themeOnSurface = MaterialTheme.colorScheme.onSurface
+
+                    if (cloudStreamProviderMenuExpanded) {
+                        Box(
+                            modifier = Modifier
+                                .widthIn(min = 160.dp, max = 200.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(themeSurface.copy(alpha = 0.95f))
+                                .border(1.dp, themeAccent.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                                .padding(8.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 280.dp)
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                val hasAnyExtensions = runnableCloudStreamProviders.isNotEmpty()
+                                val isAllExtensionsSelected = selectedCloudStreamProviderId == "all"
+
+                                if (hasAnyExtensions) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .then(
+                                                if (isAllExtensionsSelected) {
+                                                    Modifier.background(themeAccent.copy(alpha = 0.16f))
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
+                                            .clickable {
+                                                if (isAllExtensionsSelected) {
+                                                    HomeRepository.setSelectedCloudStreamProvider("off")
+                                                } else {
+                                                    HomeRepository.setSelectedCloudStreamProvider("all")
+                                                }
+                                            }
+                                            .padding(horizontal = 7.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        if (isAllExtensionsSelected) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(22.dp)
+                                                    .background(themeAccent.copy(alpha = 0.25f), RoundedCornerShape(6.dp)),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.PlayArrow,
+                                                    contentDescription = null,
+                                                    tint = themeAccent,
+                                                    modifier = Modifier.size(14.dp),
+                                                )
+                                            }
+                                        } else {
+                                            Box(
+                                                modifier = Modifier.size(22.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Layers,
+                                                    contentDescription = null,
+                                                    tint = themeOnSurface.copy(alpha = 0.70f),
+                                                    modifier = Modifier.size(14.dp),
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.width(7.dp))
+                                        Text(
+                                            text = "All Extensions",
+                                            color = if (isAllExtensionsSelected) themeOnSurface else themeOnSurface.copy(alpha = 0.85f),
+                                            fontWeight = if (isAllExtensionsSelected) FontWeight.Bold else FontWeight.Medium,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        if (isAllExtensionsSelected) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                tint = themeAccent,
+                                                modifier = Modifier.size(15.dp),
+                                            )
+                                        } else {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(14.dp)
+                                                    .border(1.2.dp, themeOnSurface.copy(alpha = 0.35f), CircleShape),
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                }
+
+                                if (runnableCloudStreamProviders.isNotEmpty()) {
+                                    Text(
+                                        text = "CLOUDSTREAM",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = themeAccent,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                    runnableCloudStreamProviders.forEach { provider ->
+                                        val isSelected = provider.metadata.id.value == selectedCloudStreamProviderId && selectedCloudStreamProviderId != "off"
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .then(
+                                                    if (isSelected) {
+                                                        Modifier.background(themeAccent.copy(alpha = 0.16f))
+                                                    } else {
+                                                        Modifier
+                                                    }
+                                                )
+                                                .clickable {
+                                                    val next = if (isSelected) "off" else provider.metadata.id.value
+                                                    HomeRepository.setSelectedCloudStreamProvider(next)
+                                                }
+                                                .padding(horizontal = 7.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            if (isSelected) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(22.dp)
+                                                        .background(themeAccent.copy(alpha = 0.25f), RoundedCornerShape(6.dp)),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.PlayArrow,
+                                                        contentDescription = null,
+                                                        tint = themeAccent,
+                                                        modifier = Modifier.size(14.dp),
+                                                    )
+                                                }
+                                            } else {
+                                                Box(
+                                                    modifier = Modifier.size(22.dp),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Movie,
+                                                        contentDescription = null,
+                                                        tint = themeOnSurface.copy(alpha = 0.70f),
+                                                        modifier = Modifier.size(14.dp),
+                                                    )
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.width(7.dp))
+                                            Text(
+                                                text = provider.metadata.name,
+                                                color = if (isSelected) themeOnSurface else themeOnSurface.copy(alpha = 0.85f),
+                                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                                fontSize = 12.sp,
+                                                modifier = Modifier.weight(1f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            if (isSelected) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = null,
+                                                    tint = themeAccent,
+                                                    modifier = Modifier.size(15.dp),
+                                                )
+                                            } else {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(14.dp)
+                                                        .border(1.2.dp, themeOnSurface.copy(alpha = 0.35f), CircleShape),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(themeAccent.copy(alpha = 0.18f))
+                                        .clickable { cloudStreamProviderMenuExpanded = false }
+                                        .padding(vertical = 7.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = "Done",
+                                        color = themeAccent,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    val isCs3Active = (selectedCloudStreamProviderId != null && selectedCloudStreamProviderId != "off") && runnableCloudStreamProviders.isNotEmpty()
+                    val selectedCloudStreamProvider = runnableCloudStreamProviders.firstOrNull {
+                        it.metadata.id.value == selectedCloudStreamProviderId && selectedCloudStreamProviderId != "off"
+                    }
+                    val pillLabel = when {
+                        isCs3Active -> {
+                            if (selectedCloudStreamProviderId == "all") "All CS3"
+                            else (selectedCloudStreamProvider?.metadata?.name ?: "CloudStream")
+                        }
+                        else -> "Extensions"
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(themeSurface.copy(alpha = 0.92f))
+                            .border(1.2.dp, themeAccent, RoundedCornerShape(20.dp))
+                            .clickable { cloudStreamProviderMenuExpanded = !cloudStreamProviderMenuExpanded }
+                            .padding(horizontal = 11.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Layers,
+                            contentDescription = null,
+                            tint = themeAccent,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = pillLabel,
+                            color = themeOnSurface,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp,
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Icon(
+                            imageVector = if (cloudStreamProviderMenuExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = themeOnSurface.copy(alpha = 0.85f),
+                            modifier = Modifier.size(15.dp),
+                        )
                     }
                 }
             }
@@ -1288,6 +1821,7 @@ private fun LazyListScope.homeContinueWatchingSections(
     layout: ContinueWatchingLayout,
     continueWatchingListState: LazyListState,
     upcomingListState: LazyListState,
+    showReadyBadge: Boolean = true,
     onItemClick: ((ContinueWatchingItem) -> Unit)?,
     onItemLongPress: ((ContinueWatchingItem) -> Unit)?,
     disintegrationRequest: DisintegrationRequest<String>?,
@@ -1302,6 +1836,7 @@ private fun LazyListScope.homeContinueWatchingSections(
                 style = preferences.style,
                 useEpisodeThumbnails = preferences.useEpisodeThumbnails,
                 blurNextUp = preferences.blurNextUp,
+                showReadyBadge = showReadyBadge,
                 modifier = Modifier.padding(bottom = HomeContinueWatchingSectionBottomPadding),
                 sectionPadding = sectionPadding,
                 layout = layout,
@@ -1321,6 +1856,7 @@ private fun LazyListScope.homeContinueWatchingSections(
                 style = preferences.style,
                 useEpisodeThumbnails = preferences.useEpisodeThumbnails,
                 blurNextUp = preferences.blurNextUp,
+                showReadyBadge = showReadyBadge,
                 modifier = Modifier.padding(bottom = HomeContinueWatchingSectionBottomPadding),
                 title = stringResource(Res.string.upcoming_section_title),
                 sectionPadding = sectionPadding,
@@ -1345,7 +1881,6 @@ private const val HOME_SKELETON_ROW_CONTENT_TYPE = "home_skeleton_row"
 internal const val HomeContinueWatchingMaxRecentProgressItems = 300
 internal const val HomeNextUpInitialResolutionLimit = 32
 private const val NEXT_UP_RESOLUTION_CONCURRENCY = 4
-private val NEXT_UP_PUBLISH_INTERVAL = 400.milliseconds
 private const val MAX_NEXT_UP_RESOLUTION_RETRIES = 3
 private const val NEXT_UP_RESOLUTION_RETRY_BASE_DELAY_MS = 1_500L
 
@@ -1391,11 +1926,9 @@ internal fun buildHomeNextUpSeedCandidates(
     isContentHidden: (String) -> Boolean = { false },
     canonicalSeedContentId: (String) -> String = { it },
 ): List<CompletedSeriesCandidate> {
-    val hiddenByContentId = HashMap<String, Boolean>()
-    val isHidden = { contentId: String -> hiddenByContentId.getOrPut(contentId) { isContentHidden(contentId) } }
     val progressSeeds = progressEntries
         .asSequence()
-        .filterNot { entry -> isHidden(entry.parentMetaId) }
+        .filterNot { entry -> isContentHidden(entry.parentMetaId) }
         .filter { entry -> entry.parentMetaType.isSeriesTypeForContinueWatching() }
         .filter { entry -> entry.seasonNumber != null && entry.episodeNumber != null && entry.seasonNumber != 0 }
         .filter { entry -> !isMalformedNextUpSeedContentId(entry.parentMetaId) }
@@ -1405,7 +1938,7 @@ internal fun buildHomeNextUpSeedCandidates(
         emptyList()
     } else {
         watchedItems.filter { item ->
-            !isHidden(item.id) &&
+            !isContentHidden(item.id) &&
                 item.type.isSeriesTypeForContinueWatching() &&
                 item.season != null &&
                 item.episode != null &&
@@ -1765,7 +2298,10 @@ internal fun splitUpcomingItems(
         return items to emptyList()
     }
 
-    val (upcoming, main) = items.partition { item -> item.isUpcoming(nowEpochMs) }
+    val (upcoming, main) = items.partition { item ->
+        item.isNextUp && parseReleaseDateToEpochMs(item.released)
+            ?.let { releaseEpochMs -> releaseEpochMs > nowEpochMs } == true
+    }
     val sortedUpcoming = upcoming.sortedWith { first, second ->
         val firstRelease = parseReleaseDateToEpochMs(first.released)
         val secondRelease = parseReleaseDateToEpochMs(second.released)
@@ -1777,19 +2313,6 @@ internal fun splitUpcomingItems(
         }
     }
     return main to sortedUpcoming
-}
-
-internal fun ContinueWatchingItem.isUpcoming(nowEpochMs: Long = WatchProgressClock.nowEpochMs()): Boolean =
-    isNextUp && parseReleaseDateToEpochMs(released)
-        ?.let { releaseEpochMs -> releaseEpochMs > nowEpochMs } == true
-
-internal fun ContinueWatchingClickAction.opensDetails(
-    item: ContinueWatchingItem,
-    nowEpochMs: Long = WatchProgressClock.nowEpochMs(),
-): Boolean = when (this) {
-    ContinueWatchingClickAction.STREAM -> false
-    ContinueWatchingClickAction.DETAILS -> true
-    ContinueWatchingClickAction.DETAILS_FOR_UPCOMING -> item.isUpcoming(nowEpochMs)
 }
 
 private fun applyStreamingStyleSort(
@@ -2144,26 +2667,3 @@ private fun ContinueWatchingItem.isCloudLibraryContinueWatchingItem(): Boolean =
 private fun WatchProgressEntry.isCloudLibraryProgressEntry(): Boolean =
     contentType.equals(CloudLibraryContentType, ignoreCase = true) ||
         parentMetaType.equals(CloudLibraryContentType, ignoreCase = true)
-
-private data class HomeAddonSignals(
-    val metaProviderKey: List<String>,
-    val metaProviderReadinessKey: String,
-    val hasActiveAddons: Boolean,
-    val manifestsLoading: Boolean,
-    val manifestErrorMessage: String?,
-)
-
-private fun List<ManagedAddon>.toHomeAddonSignals(): HomeAddonSignals =
-    HomeAddonSignals(
-        metaProviderKey = mapNotNull { addon -> addon.manifest }
-            .filter { manifest -> manifest.resources.any { resource -> resource.name == "meta" } }
-            .map { manifest -> manifest.transportUrl }
-            .sorted(),
-        metaProviderReadinessKey = sortedBy { addon -> addon.manifestUrl }
-            .joinToString(separator = "|") { addon ->
-                "${addon.manifestUrl}:${addon.manifest != null}:${addon.isRefreshing}:${addon.errorMessage.orEmpty()}"
-            },
-        hasActiveAddons = any { it.manifest != null },
-        manifestsLoading = any { it.isRefreshing },
-        manifestErrorMessage = firstEnabledManifestError(),
-    )

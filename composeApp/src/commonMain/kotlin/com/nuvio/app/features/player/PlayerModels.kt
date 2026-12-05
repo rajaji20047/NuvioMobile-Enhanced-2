@@ -1,6 +1,7 @@
 package com.nuvio.app.features.player
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.ImageBitmap
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.player_ios_hardware_decoder_off
 import nuvio.composeapp.generated.resources.player_android_libmpv_output_gpu_desc
@@ -38,7 +39,7 @@ data class PlayerLaunch(
     val streamSubtitle: String? = null,
     val bingeGroup: String? = null,
     val pauseDescription: String? = null,
-    val providerName: String,
+    val providerName: String = "",
     val providerAddonId: String? = null,
     val contentType: String? = null,
     val videoId: String? = null,
@@ -351,6 +352,17 @@ data class AnimeEnhancementStatus(
     val sourceHeight: Int,
     val outputWidth: Int,
     val outputHeight: Int,
+)
+
+data class PlayerChapter(
+    val title: String,
+    val startMs: Long,
+)
+
+/** A decoded video frame shown while the user drags the playback timeline. */
+data class PlayerSeekPreview(
+    val positionMs: Long,
+    val image: ImageBitmap,
 )
 
 data class PlayerNowPlayingInfo(

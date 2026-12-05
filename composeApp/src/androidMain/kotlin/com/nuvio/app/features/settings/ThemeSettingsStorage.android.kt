@@ -17,8 +17,11 @@ actual object ThemeSettingsStorage {
     private const val preferencesName = "nuvio_theme_settings"
     private const val selectedThemeKey = "selected_theme"
     private const val customThemeColorsKey = "custom_theme_colors"
+    private const val customThemeFirstColorKey = "custom_theme_first_color"
+    private const val customThemeSecondColorKey = "custom_theme_second_color"
     private const val amoledEnabledKey = "amoled_enabled"
     private const val liquidGlassNativeTabBarEnabledKey = "liquid_glass_native_tab_bar_enabled"
+    private const val liquidGlassAutoHideOnScrollEnabledKey = "liquid_glass_auto_hide_on_scroll_enabled"
     private const val dynamicArtworkBackgroundEnabledKey = "dynamic_artwork_background_enabled"
     private const val showCatalogAccentEnabledKey = "show_catalog_accent_enabled"
     private const val tabBarBehaviorKey = "tab_bar_behavior"
@@ -38,9 +41,12 @@ actual object ThemeSettingsStorage {
     private val profileScopedSyncKeys = listOf(
         selectedThemeKey,
         customThemeColorsKey,
+        customThemeFirstColorKey,
+        customThemeSecondColorKey,
         amoledEnabledKey,
         navBarGlowEnabledKey,
         liquidGlassNativeTabBarEnabledKey,
+        liquidGlassAutoHideOnScrollEnabledKey,
         NAV_BAR_STYLE_KEY,
         NAV_BAR_POSITION_KEY,
     )
@@ -64,6 +70,20 @@ actual object ThemeSettingsStorage {
 
     actual fun loadCustomThemeColors(profileId: Int): String? =
         preferences?.getString(ProfileScopedKey.of(customThemeColorsKey, profileId), null)
+
+    actual fun loadCustomThemeFirstColor(): String? =
+        preferences?.getString(ProfileScopedKey.of(customThemeFirstColorKey), null)
+
+    actual fun saveCustomThemeFirstColor(colorName: String) {
+        preferences?.edit()?.putString(ProfileScopedKey.of(customThemeFirstColorKey), colorName)?.apply()
+    }
+
+    actual fun loadCustomThemeSecondColor(): String? =
+        preferences?.getString(ProfileScopedKey.of(customThemeSecondColorKey), null)
+
+    actual fun saveCustomThemeSecondColor(colorName: String) {
+        preferences?.edit()?.putString(ProfileScopedKey.of(customThemeSecondColorKey), colorName)?.apply()
+    }
 
     actual fun saveCustomThemeColors(colors: String) {
         preferences
@@ -141,6 +161,19 @@ actual object ThemeSettingsStorage {
         preferences
             ?.edit()
             ?.putBoolean(ProfileScopedKey.of(liquidGlassNativeTabBarEnabledKey), enabled)
+            ?.apply()
+    }
+
+    actual fun loadLiquidGlassAutoHideOnScrollEnabled(): Boolean? =
+        preferences?.let { prefs ->
+            val key = ProfileScopedKey.of(liquidGlassAutoHideOnScrollEnabledKey)
+            if (prefs.contains(key)) prefs.getBoolean(key, false) else null
+        }
+
+    actual fun saveLiquidGlassAutoHideOnScrollEnabled(enabled: Boolean) {
+        preferences
+            ?.edit()
+            ?.putBoolean(ProfileScopedKey.of(liquidGlassAutoHideOnScrollEnabledKey), enabled)
             ?.apply()
     }
 
@@ -254,6 +287,8 @@ actual object ThemeSettingsStorage {
     actual fun exportToSyncPayload(): JsonObject = buildJsonObject {
         loadSelectedTheme()?.let { put(selectedThemeKey, encodeSyncString(it)) }
         loadCustomThemeColors()?.let { put(customThemeColorsKey, encodeSyncString(it)) }
+        loadCustomThemeFirstColor()?.let { put(customThemeFirstColorKey, encodeSyncString(it)) }
+        loadCustomThemeSecondColor()?.let { put(customThemeSecondColorKey, encodeSyncString(it)) }
         loadNavBarGlowEnabled()?.let { put(navBarGlowEnabledKey, encodeSyncBoolean(it)) }
         loadAmoledEnabled()?.let { put(amoledEnabledKey, encodeSyncBoolean(it)) }
         loadLiquidGlassNativeTabBarEnabled()?.let { put(liquidGlassNativeTabBarEnabledKey, encodeSyncBoolean(it)) }
@@ -268,6 +303,8 @@ actual object ThemeSettingsStorage {
 
         payload.decodeSyncString(selectedThemeKey)?.let(::saveSelectedTheme)
         payload.decodeSyncString(customThemeColorsKey)?.let(::saveCustomThemeColors)
+        payload.decodeSyncString(customThemeFirstColorKey)?.let(::saveCustomThemeFirstColor)
+        payload.decodeSyncString(customThemeSecondColorKey)?.let(::saveCustomThemeSecondColor)
         payload.decodeSyncBoolean(navBarGlowEnabledKey)?.let(::saveNavBarGlowEnabled)
         payload.decodeSyncBoolean(amoledEnabledKey)?.let(::saveAmoledEnabled)
         payload.decodeSyncBoolean(liquidGlassNativeTabBarEnabledKey)?.let(::saveLiquidGlassNativeTabBarEnabled)

@@ -35,12 +35,17 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.nuvio.app.features.settings.NuvioHeroArtworkSource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -217,6 +222,13 @@ internal fun HomeHeroSection(
     trailerStartUnmuted: Boolean = false,
     showImdbRating: Boolean = true,
     showMdbListRatings: Boolean = false,
+    preferredArtworkSource: NuvioHeroArtworkSource? = null,
+    showHeroOverview: Boolean = true,
+    showHeroDetailsButton: Boolean = true,
+    heroRefreshHapticsEnabled: Boolean = true,
+    heroDisplayMode: com.nuvio.app.features.settings.NuvioHeroDisplayMode = com.nuvio.app.features.settings.NuvioHeroDisplayMode.Balanced,
+    compactHeroMetadata: Boolean = false,
+    ratingsAboveMetadata: Boolean = false,
     onItemClick: ((MetaPreview) -> Unit)? = null,
     onActiveArtworkChange: ((String?) -> Unit)? = null,
 ) {
@@ -233,6 +245,12 @@ internal fun HomeHeroSection(
         )
     }
     val coroutineScope = rememberCoroutineScope()
+    val hapticFeedback = LocalHapticFeedback.current
+    LaunchedEffect(pagerState.currentPage) {
+        if (heroRefreshHapticsEnabled && items.size > 1) {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
     val autoScrollPage = pagerState.settledPage
     val effectiveTrailerPlaybackEnabled = trailerPlaybackEnabled &&
         AppFeaturePolicy.heroTrailerPlaybackSupported &&
@@ -315,6 +333,8 @@ internal fun HomeHeroSection(
                 baseLayout
             }
             val effectiveArtworkSource = when {
+                preferredArtworkSource == NuvioHeroArtworkSource.Poster -> HomeHeroArtworkSource.POSTER
+                preferredArtworkSource == NuvioHeroArtworkSource.Backdrop -> HomeHeroArtworkSource.BACKDROP
                 !isCardStyle -> HomeHeroArtworkSource.BACKDROP
                 heroUsesWideArtwork(maxWidth, viewportHeight, baseLayout.isTablet) ->
                     HomeHeroArtworkSource.BACKDROP
@@ -629,6 +649,11 @@ internal fun HomeHeroSection(
                                             layout = layout,
                                             showImdbRating = showImdbRating,
                                             showMdbListRatings = showMdbListRatings,
+                                            showHeroOverview = showHeroOverview,
+                                            showHeroDetailsButton = showHeroDetailsButton,
+                                            heroDisplayMode = heroDisplayMode,
+                                            compactHeroMetadata = compactHeroMetadata,
+                                            ratingsAboveMetadata = ratingsAboveMetadata,
                                             onItemClick = onItemClick,
                                         )
                                     }
@@ -816,12 +841,22 @@ private fun HeroContentBlock(
     layout: HomeHeroLayout,
     showImdbRating: Boolean,
     showMdbListRatings: Boolean,
+    showHeroOverview: Boolean,
+    showHeroDetailsButton: Boolean,
+    heroDisplayMode: com.nuvio.app.features.settings.NuvioHeroDisplayMode = com.nuvio.app.features.settings.NuvioHeroDisplayMode.Balanced,
+    compactHeroMetadata: Boolean = false,
+    ratingsAboveMetadata: Boolean = false,
     onItemClick: ((MetaPreview) -> Unit)?,
 ) {
     var logoLoadError by remember(item.type, item.id, item.logo) {
         mutableStateOf(false)
     }
     val logoUrl = item.logo?.takeIf { it.isNotBlank() }
+    val effectiveLogoFraction = if (heroDisplayMode == com.nuvio.app.features.settings.NuvioHeroDisplayMode.Cinematic) {
+        (layout.logoWidthFraction * 1.15f).coerceAtMost(0.85f)
+    } else {
+        layout.logoWidthFraction
+    }
 
     Column(
         modifier = Modifier
@@ -834,7 +869,7 @@ private fun HeroContentBlock(
                 model = logoUrl,
                 contentDescription = item.name,
                 modifier = Modifier
-                    .fillMaxWidth(layout.logoWidthFraction)
+                    .fillMaxWidth(effectiveLogoFraction)
                     .aspectRatio(2.6f)
                     .clickable(enabled = onItemClick != null) {
                         onItemClick?.invoke(item)
@@ -891,25 +926,62 @@ private fun HeroContentBlock(
         }
         val synopsis = (item.description ?: details?.description)?.trim()?.takeIf { it.isNotBlank() }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(if (compactHeroMetadata) 8.dp else 12.dp))
         HomeHeroMetaRows(
             item = metaItem,
             isTablet = layout.isTablet,
             showImdbRating = showImdbRating,
             showMdbListRatings = showMdbListRatings,
+            compactMetadata = compactHeroMetadata,
+            ratingsAboveMetadata = ratingsAboveMetadata,
         )
 
-        if (synopsis != null) {
-            Spacer(modifier = Modifier.height(10.dp))
+        val maxOverviewLines = when (heroDisplayMode) {
+            com.nuvio.app.features.settings.NuvioHeroDisplayMode.Cinematic -> 1
+            com.nuvio.app.features.settings.NuvioHeroDisplayMode.InfoRich -> 4
+            com.nuvio.app.features.settings.NuvioHeroDisplayMode.Balanced -> 2
+        }
+
+        if (synopsis != null && showHeroOverview) {
+            Spacer(modifier = Modifier.height(if (compactHeroMetadata) 6.dp else 10.dp))
             Text(
                 text = synopsis,
                 modifier = Modifier.fillMaxWidth(),
-                style = MaterialTheme.typography.bodyMedium,
+                style = if (compactHeroMetadata) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
                 textAlign = if (layout.isTablet) TextAlign.Start else TextAlign.Center,
-                maxLines = 2,
+                maxLines = maxOverviewLines,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+
+        if (showHeroDetailsButton && onItemClick != null) {
+            Spacer(modifier = Modifier.height(if (compactHeroMetadata) 6.dp else 10.dp))
+            Surface(
+                onClick = { onItemClick(item) },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.15f),
+                modifier = Modifier.padding(top = 2.dp),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = "Details",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+            }
         }
     }
 }

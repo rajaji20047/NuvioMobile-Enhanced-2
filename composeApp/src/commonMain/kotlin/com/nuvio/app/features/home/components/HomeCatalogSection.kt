@@ -3,14 +3,11 @@ package com.nuvio.app.features.home.components
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.nuvio.app.core.ui.NuvioShelfSection
 import com.nuvio.app.core.ui.NuvioViewAllPillSize
-import com.nuvio.app.core.ui.PosterRowImagePrefetchEffect
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.home.MetaPreview
@@ -22,6 +19,7 @@ fun HomeCatalogRowSection(
     section: HomeCatalogSection,
     modifier: Modifier = Modifier,
     entries: List<MetaPreview> = section.items,
+    posterCardStyle: com.nuvio.app.core.ui.PosterCardStyleUiState = rememberPosterCardStyleUiState(),
     watchedKeys: Set<String> = emptySet(),
     fullyWatchedSeriesKeys: Set<String> = emptySet(),
     sectionPadding: Dp? = null,
@@ -33,6 +31,7 @@ fun HomeCatalogRowSection(
         HomeCatalogRowSectionContent(
             section = section,
             entries = entries,
+            posterCardStyle = posterCardStyle,
             watchedKeys = watchedKeys,
             fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
             modifier = modifier.fillMaxWidth(),
@@ -46,6 +45,7 @@ fun HomeCatalogRowSection(
             HomeCatalogRowSectionContent(
                 section = section,
                 entries = entries,
+                posterCardStyle = posterCardStyle,
                 watchedKeys = watchedKeys,
                 fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
                 modifier = Modifier.fillMaxWidth(),
@@ -62,6 +62,7 @@ fun HomeCatalogRowSection(
 private fun HomeCatalogRowSectionContent(
     section: HomeCatalogSection,
     entries: List<MetaPreview>,
+    posterCardStyle: com.nuvio.app.core.ui.PosterCardStyleUiState,
     watchedKeys: Set<String>,
     fullyWatchedSeriesKeys: Set<String>,
     modifier: Modifier,
@@ -70,16 +71,6 @@ private fun HomeCatalogRowSectionContent(
     onPosterClick: ((MetaPreview) -> Unit)?,
     onPosterLongClick: ((MetaPreview) -> Unit)?,
 ) {
-    val posterCardStyle = rememberPosterCardStyleUiState()
-    val rowState = rememberLazyListState()
-    val prefetchTargets = remember(entries, posterCardStyle) {
-        entries.map { item ->
-            item.homePosterImages(posterCardStyle, useLandscapeBackdropMode = posterCardStyle.catalogLandscapeModeEnabled)
-                .toPrefetchTarget()
-        }
-    }
-    PosterRowImagePrefetchEffect(state = rowState, targets = prefetchTargets)
-
     NuvioShelfSection(
         title = section.title,
         entries = entries,
@@ -89,10 +80,10 @@ private fun HomeCatalogRowSectionContent(
         onViewAllClick = onViewAllClick,
         viewAllPillSize = NuvioViewAllPillSize.Compact,
         key = { item -> item.stableKey() },
-        state = rowState,
     ) { item ->
         HomePosterCard(
             item = item,
+            posterCardStyle = posterCardStyle,
             useLandscapeBackdropMode = posterCardStyle.catalogLandscapeModeEnabled,
             isWatched = WatchingState.isPosterWatched(
                 watchedKeys = watchedKeys,

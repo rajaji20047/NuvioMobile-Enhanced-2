@@ -9,6 +9,8 @@ internal expect object PlayerSettingsStorage {
     fun savePlaybackBrightness(level: Float)
     fun loadUseLegacyPlayerLayout(): Boolean?
     fun saveUseLegacyPlayerLayout(enabled: Boolean)
+    fun loadToolbarLayout(): String?
+    fun saveToolbarLayout(layout: String)
     fun loadShowPlayerTitleLogo(): Boolean?
     fun saveShowPlayerTitleLogo(enabled: Boolean)
     fun loadShowLoadingOverlay(): Boolean?
@@ -39,15 +41,10 @@ internal expect object PlayerSettingsStorage {
     fun saveSkipIntroOffsetSeconds(seconds: Int)
     fun loadSkipForwardSeconds(): Int?
     fun saveSkipForwardSeconds(seconds: Int)
-    fun loadToolbarLayout(): String?
-    fun saveToolbarLayout(layout: String)
-    fun loadLegacyBottomButtons(): String?
-    fun saveLegacyBottomButtons(layout: String)
-    fun loadLegacyTopButtons(): String?
-    fun saveLegacyTopButtons(layout: String)
     fun loadTouchGesturesEnabled(): Boolean?
     fun saveTouchGesturesEnabled(enabled: Boolean)
     fun loadSwipeToSeekEnabled(): Boolean?
+    fun saveSwipeToSeekEnabled(enabled: Boolean)
     fun loadPlayerControlGlassEnabled(): Boolean?
     fun savePlayerControlGlassEnabled(enabled: Boolean)
     fun loadAvoidDisplayCutout(): Boolean?
@@ -58,7 +55,6 @@ internal expect object PlayerSettingsStorage {
     fun saveShowSkipButtons(enabled: Boolean)
     fun loadShowEndTime(): Boolean?
     fun saveShowEndTime(enabled: Boolean)
-    fun saveSwipeToSeekEnabled(enabled: Boolean)
     fun loadSeekPreviewEnabled(): Boolean?
     fun saveSeekPreviewEnabled(enabled: Boolean)
     fun loadMovieRecommendationsEnabled(): Boolean?
@@ -120,12 +116,10 @@ internal expect object PlayerSettingsStorage {
     fun loadAndroidLibmpvHardwareDecodingEnabled(): Boolean?
     fun saveAndroidLibmpvHardwareDecodingEnabled(enabled: Boolean)
     fun loadAndroidLibmpvYuv420pEnabled(): Boolean?
-    fun loadAndroidAnimeUpscaleEnabled(): Boolean?
-    fun loadAndroidAnimeLineSharpenEnabled(): Boolean?
-    fun loadAndroidExoChaptersEnabled(): Boolean?
-    fun loadChapterTitleEnabled(): Boolean?
     fun saveAndroidLibmpvYuv420pEnabled(enabled: Boolean)
+    fun loadAndroidAnimeUpscaleEnabled(): Boolean?
     fun saveAndroidAnimeUpscaleEnabled(enabled: Boolean)
+    fun loadAndroidAnimeLineSharpenEnabled(): Boolean?
     fun saveAndroidAnimeLineSharpenEnabled(enabled: Boolean)
     fun loadAnimePresetIndex(): Int?
     fun saveAnimePresetIndex(index: Int)
@@ -133,22 +127,6 @@ internal expect object PlayerSettingsStorage {
     fun saveAnimeAllMedia(enabled: Boolean)
     fun loadIosInterpolationAllMedia(): Boolean?
     fun saveIosInterpolationAllMedia(enabled: Boolean)
-    fun saveAndroidExoChaptersEnabled(enabled: Boolean)
-    fun saveChapterTitleEnabled(enabled: Boolean)
-    fun loadRememberAudioDelayPerDevice(): Boolean?
-    fun saveRememberAudioDelayPerDevice(enabled: Boolean)
-    fun loadPersistAudioAmplification(): Boolean?
-    fun savePersistAudioAmplification(enabled: Boolean)
-    fun loadAudioAmplificationDb(): Int?
-    fun saveAudioAmplificationDb(db: Int)
-    fun loadDownmixEnabled(): Boolean?
-    fun saveDownmixEnabled(enabled: Boolean)
-    fun loadAudioOutputChannels(): String?
-    fun saveAudioOutputChannels(value: String)
-    fun loadMaintainOriginalAudioOnDownmix(): Boolean?
-    fun saveMaintainOriginalAudioOnDownmix(enabled: Boolean)
-    fun loadCenterMixLevelDb(): Int?
-    fun saveCenterMixLevelDb(db: Int)
     fun loadNightMode(): String?
     fun saveNightMode(value: String)
     fun loadDecoderPriority(): Int?
@@ -159,10 +137,6 @@ internal expect object PlayerSettingsStorage {
     fun saveTunnelingEnabled(enabled: Boolean)
     fun loadAndroidAudioPassthroughEnabled(): Boolean?
     fun saveAndroidAudioPassthroughEnabled(enabled: Boolean)
-    fun loadNightModeButtonEnabled(): Boolean?
-    fun saveNightModeButtonEnabled(enabled: Boolean)
-    fun loadNightModeEnabled(): Boolean?
-    fun saveNightModeEnabled(enabled: Boolean)
     fun loadExoNativeMemoryEnabled(): Boolean?
     fun saveExoNativeMemoryEnabled(value: Boolean)
     fun loadCustomPlaybackBuffersEnabled(): Boolean?
@@ -278,6 +252,32 @@ internal expect object PlayerSettingsStorage {
     fun saveIosSaturation(value: Int)
     fun loadIosGamma(): Int?
     fun saveIosGamma(value: Int)
+    fun loadLegacyBottomButtons(): String?
+    fun saveLegacyBottomButtons(layout: String)
+    fun loadLegacyTopButtons(): String?
+    fun saveLegacyTopButtons(layout: String)
+    fun loadAndroidExoChaptersEnabled(): Boolean?
+    fun saveAndroidExoChaptersEnabled(enabled: Boolean)
+    fun loadChapterTitleEnabled(): Boolean?
+    fun saveChapterTitleEnabled(enabled: Boolean)
+    fun loadRememberAudioDelayPerDevice(): Boolean?
+    fun saveRememberAudioDelayPerDevice(enabled: Boolean)
+    fun loadPersistAudioAmplification(): Boolean?
+    fun savePersistAudioAmplification(enabled: Boolean)
+    fun loadAudioAmplificationDb(): Int?
+    fun saveAudioAmplificationDb(db: Int)
+    fun loadDownmixEnabled(): Boolean?
+    fun saveDownmixEnabled(enabled: Boolean)
+    fun loadAudioOutputChannels(): String?
+    fun saveAudioOutputChannels(value: String)
+    fun loadMaintainOriginalAudioOnDownmix(): Boolean?
+    fun saveMaintainOriginalAudioOnDownmix(enabled: Boolean)
+    fun loadCenterMixLevelDb(): Int?
+    fun saveCenterMixLevelDb(db: Int)
+    fun loadNightModeButtonEnabled(): Boolean?
+    fun saveNightModeButtonEnabled(enabled: Boolean)
+    fun loadNightModeEnabled(): Boolean?
+    fun saveNightModeEnabled(enabled: Boolean)
     fun migrateLegacySubtitlePreferencesToDeviceStore()
     fun exportToSyncPayload(): JsonObject
     fun replaceFromSyncPayload(payload: JsonObject)

@@ -14,11 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.asPaddingValues
-import com.nuvio.app.core.ui.platformNativeBarButtonAnchor
-import com.nuvio.app.core.ui.platformPhysicalTopInset
-import com.nuvio.app.navigation.LocalUseNativeNavigation
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,8 +27,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -62,17 +59,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.format.extractReleaseYearForDisplay
-import com.nuvio.app.core.ui.ArtworkBackdrop
 import com.nuvio.app.core.ui.NuvioTokens
-import com.nuvio.app.core.ui.featherArtwork
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.features.details.formatRuntimeForDisplay
 import com.nuvio.app.features.player.MiniPlayerController
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.detail_logo_content_description
 import nuvio.composeapp.generated.resources.details_season_count
-import nuvio.composeapp.generated.resources.details_director
-import nuvio.composeapp.generated.resources.details_writer
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
@@ -101,21 +94,10 @@ fun TabletDetailBackdrop(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (cinematic) {
-            ArtworkBackdrop(
-                image = backdropImage,
-                alignment = TabletArtworkBackdropAlignment,
-            )
-        }
         BackdropArtwork(
             meta = meta,
             gradientColor = backgroundColor,
-            cinematic = false,
-            modifier = if (cinematic) {
-                Modifier.graphicsLayer { alpha = 1f - scrollProgress() }
-            } else {
-                Modifier
-            },
+            blur = false,
             heroTrailerSourceUrl = heroTrailerSourceUrl,
             heroTrailerSourceAudioUrl = heroTrailerSourceAudioUrl,
             heroTrailerReady = heroTrailerReady,
@@ -125,10 +107,20 @@ fun TabletDetailBackdrop(
             onHeroTrailerReady = onHeroTrailerReady,
             onHeroTrailerFinished = onHeroTrailerFinished,
         )
+        if (cinematic) {
+            BackdropArtwork(
+                meta = meta,
+                gradientColor = backgroundColor,
+                blur = true,
+                modifier = Modifier.graphicsLayer { alpha = scrollProgress() },
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = scrollProgress() * if (cinematic) 0.36f else 0.86f }
+                .graphicsLayer {
+                    alpha = scrollProgress() * if (cinematic) 0.36f else 0.86f
+                }
                 .background(backgroundColor),
         )
     }
@@ -138,7 +130,7 @@ fun TabletDetailBackdrop(
 private fun BackdropArtwork(
     meta: MetaDetails,
     gradientColor: Color,
-    cinematic: Boolean = false,
+    blur: Boolean,
     modifier: Modifier = Modifier,
     heroTrailerSourceUrl: String? = null,
     heroTrailerSourceAudioUrl: String? = null,
@@ -164,19 +156,12 @@ private fun BackdropArtwork(
     )
     val artworkModifier = Modifier
         .fillMaxSize()
+        .then(if (blur) Modifier.blur(30.dp) else Modifier)
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .then(
-                if (cinematic) {
-                    Modifier.featherArtwork {
-                        cinematicStartFade(size.width, gradientIntensity, isRtl)
-                    }
-                } else {
-                    Modifier.background(gradientColor)
-                },
-            ),
+            .background(gradientColor),
     ) {
         val imageUrl = meta.background ?: meta.poster
         if (imageUrl != null) {
@@ -206,11 +191,11 @@ private fun BackdropArtwork(
             )
         }
 
-        if (heroTrailerSourceUrl != null && !MiniPlayerController.isActive) {
+        if (heroTrailerSourceUrl != null) {
             HeroTrailerPlayerSurface(
                 sourceUrl = heroTrailerSourceUrl,
                 sourceAudioUrl = heroTrailerSourceAudioUrl,
-                playWhenReady = heroTrailerPlayWhenReady(),
+                playWhenReady = heroTrailerPlayWhenReady() && !MiniPlayerController.isActive,
                 muted = heroTrailerMuted,
                 modifier = artworkModifier.graphicsLayer {
                     alpha = trailerAlpha
@@ -221,7 +206,7 @@ private fun BackdropArtwork(
             )
         }
 
-        if (!cinematic) Box(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .drawWithCache {
@@ -253,23 +238,6 @@ private fun BackdropArtwork(
                 },
         )
     }
-}
-
-private fun cinematicStartFade(width: Float, intensity: Float, isRtl: Boolean): Brush {
-    val opacity = NuvioTokens.Opacity
-    fun visible(overlay: Float) = Color.Black.copy(alpha = 1f - overlay * intensity)
-    return Brush.horizontalGradient(
-        colorStops = arrayOf(
-            0.00f to Color.Transparent,
-            0.12f to visible(0.98f),
-            0.34f to visible(opacity.overlayHeavy),
-            0.62f to visible(opacity.overlayLight),
-            0.86f to visible(opacity.subtle),
-            1.00f to Color.Black,
-        ),
-        startX = if (isRtl) width else 0f,
-        endX = if (isRtl) 0f else width,
-    )
 }
 
 @Composable
@@ -352,10 +320,13 @@ fun TabletDetailHero(
                 ) {
                     Column {
                         Spacer(modifier = Modifier.height(space.s12))
-                        DetailRatingsRow(
-                            ratings = meta.externalRatings,
-                            modifier = Modifier.widthIn(max = 520.dp),
-                        )
+                        Box(modifier = Modifier.widthIn(max = 520.dp)) {
+                            DetailRatingsRow(
+                                ratings = meta.externalRatings,
+                                horizontalScrollPadding = 0.dp,
+                                onClick = null,
+                            )
+                        }
                     }
                 }
             }
@@ -372,17 +343,6 @@ fun TabletDetailHero(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-            }
-            if (showOverview) {
-                val credit = when {
-                    meta.director.isNotEmpty() -> stringResource(Res.string.details_director) to meta.director
-                    meta.writer.isNotEmpty() -> stringResource(Res.string.details_writer) to meta.writer
-                    else -> null
-                }
-                credit?.let { (label, names) ->
-                    Spacer(modifier = Modifier.height(space.s8))
-                    MetaLabelValueRow(label = label, value = names.joinToString(", "))
-                }
             }
             meta.description?.takeIf { showOverview && it.isNotBlank() }?.let { synopsis ->
                 Spacer(modifier = Modifier.height(space.s16))
@@ -403,23 +363,15 @@ fun TabletDetailHero(
         }
 
         if (heroTrailerSourceUrl != null) {
-            val useNativeNavigation = LocalUseNativeNavigation.current
-            val nativeBarAnchor = if (useNativeNavigation) platformNativeBarButtonAnchor() else null
-            val muteTopPadding = when {
-                nativeBarAnchor != null -> nativeBarAnchor.centerY - 20.dp
-                useNativeNavigation -> platformPhysicalTopInset() + space.s8
-                else -> WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + space.s8
-            }
-            val muteEndPadding = nativeBarAnchor?.let { it.trailingCenterX - 20.dp } ?: horizontalPadding
             Surface(
                 onClick = onHeroTrailerMuteToggle,
                 enabled = heroTrailerReady,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(if (nativeBarAnchor != null) PaddingValues() else LocalVerticalBarPadding.current)
+                    .padding(LocalVerticalBarPadding.current)
                     .padding(
-                        top = muteTopPadding,
-                        end = muteEndPadding,
+                        top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + space.s8,
+                        end = horizontalPadding,
                     )
                     .size(40.dp)
                     .graphicsLayer { alpha = trailerAlpha },
@@ -429,7 +381,7 @@ fun TabletDetailHero(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = if (heroTrailerMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                        imageVector = if (heroTrailerMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                     )
@@ -452,9 +404,7 @@ private fun TabletHeroMetaRow(meta: MetaDetails, showImdbRating: Boolean) {
     }
     val validImdbRating = meta.imdbRating
         ?.takeIf { showImdbRating }
-        ?.toDoubleOrNull()
-        ?.takeIf { it > 0.0 }
-        ?.let(::formatOneDecimal)
+        ?.takeIf { raw -> raw.toDoubleOrNull()?.let { it > 0.0 } == true }
     val itemStyle = MaterialTheme.typography.titleSmall.copy(
         fontSize = NuvioTokens.Type.bodyLg,
         fontWeight = FontWeight.Bold,
@@ -478,7 +428,7 @@ private fun TabletHeroMetaRow(meta: MetaDetails, showImdbRating: Boolean) {
         }
         if (validImdbRating != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ImdbRatingSourceLabel(storeTextStyle = itemStyle)
+                ImdbRatingSourceLabel(storeTextStyle = itemStyle, storeTextColor = colorScheme.onBackground)
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = validImdbRating,
@@ -493,5 +443,3 @@ private fun TabletHeroMetaRow(meta: MetaDetails, showImdbRating: Boolean) {
 private val TabletHeroHeight = 660.dp
 private val TabletHeroTopInset = 96.dp
 private const val BackdropVerticalBias = -0.6f
-
-internal val TabletArtworkBackdropAlignment: Alignment = BiasAlignment(0f, BackdropVerticalBias)

@@ -13,19 +13,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import kotlinx.coroutines.delay
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshots.Snapshot
@@ -36,22 +34,19 @@ import androidx.compose.ui.layout.onSizeChanged
 import com.nuvio.app.features.player.seekpreview.rememberSeekPreviewController
 import com.nuvio.app.features.player.skip.PlayerNextEpisodeRules
 import com.nuvio.app.core.logging.InAppLogger
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.core.ui.NuvioStatusModal
-import com.nuvio.app.features.details.MetaDetailsRepository
-import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.features.p2p.P2pStreamingState
 import com.nuvio.app.features.party.PartyRepository
 import com.nuvio.app.features.p2p.formatP2pMegabytes
 import com.nuvio.app.features.p2p.formatP2pSpeed
 import com.nuvio.app.features.player.skip.internalSkipAction
 import com.nuvio.app.features.servers.ServerStreams
+import com.nuvio.app.features.settings.NuvioEnhancedSettingsRepository
 import com.nuvio.app.features.streams.streamAddonInstanceId
 import com.nuvio.app.features.usenet.UsenetPlayback
 import com.nuvio.app.isIos
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.nuvio.app.core.i18n.localizedSeasonEpisodeCode
 import com.nuvio.app.features.ratings.UserRatingPlayerOverlay
@@ -72,6 +67,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
     dockPartyPanel: Boolean,
 ) {
     val runtime = this
+    val isInPip = rememberIsInPictureInPicture()
     val isEpisode = activeSeasonNumber != null && activeEpisodeNumber != null
     val currentGestureFeedback = liveGestureFeedback ?: gestureFeedback
     val isP2pPlaybackActive = activeTorrentInfoHash != null
@@ -161,10 +157,6 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
     LaunchedEffect(playerController) {
         if (videoZoom != 1f) playerController?.setVideoZoom(videoZoom)
     }
-    val isInPip = rememberIsInPictureInPicture()
-    val fold = LocalFold.current?.takeIf { !isInPip }
-    val videoModifier = if (fold != null) Modifier.fillMaxWidth().height(fold.top) else Modifier.fillMaxSize()
-    val panelModifier = if (fold != null) Modifier.fillMaxSize().padding(top = fold.bottom) else Modifier.fillMaxSize()
     val playbackGesturesEnabled = initialLoadCompleted && errorMessage == null
 
     LaunchedEffect(activeSourceUrl, activeSourceAudioUrl, activeSourceHeaders, activeTorrentInfoHash) {
@@ -177,10 +169,9 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         val shouldInspectHls = activeTorrentInfoHash == null &&
             activeSourceAudioUrl == null &&
             activeSourceUrl.contains(".m3u8", ignoreCase = true)
-        val waitForQuality = shouldInspectHls && !isLiveTvPlayback
-        activePlaybackSourceUrl = if (waitForQuality) null else activeSourceUrl
+        activePlaybackSourceUrl = if (shouldInspectHls) null else activeSourceUrl
         playerQualityState = PlayerQualitySelectionState(
-            isLoading = waitForQuality,
+            isLoading = shouldInspectHls,
             sourceUrl = activeSourceUrl,
         )
         InAppLogger.debug(
@@ -219,13 +210,8 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                 return@LaunchedEffect
             }
 
-            if (isLiveTvPlayback) {
-                playerQualityState = resolved.copy(recommendedVariantId = null)
-                if (selectedPlayerQualityId == null) activePlaybackSourceUrl = resolvingSourceUrl
-            } else {
-                playerQualityState = resolved
-                activePlaybackSourceUrl = resolved.playbackUrlFor(null) ?: resolvingSourceUrl
-            }
+            playerQualityState = resolved
+            activePlaybackSourceUrl = resolved.playbackUrlFor(null) ?: resolvingSourceUrl
             InAppLogger.info(
                 "Player/Quality",
                 "quality state ready variants=${resolved.variants.size} " +
@@ -237,6 +223,8 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         }
     }
 
+    // Compose only delivers key events to the focused subtree, and overlays take focus while they
+    // are open, so focus is re-requested whenever the last one closes.
     val keyboardFocusRequester = remember { FocusRequester() }
     val keyboardShortcutsEnabled = remember {
         derivedStateOf { !isAnyOverlayVisible && !playerControlsLocked && !isMiniPresentation }
@@ -253,8 +241,6 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(end = partyPanelInset)
-            .clipToBounds()
             .onSizeChanged { layoutSize = it }
             .playerKeyboardShortcuts(
                 focusRequester = keyboardFocusRequester,
@@ -302,24 +288,6 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         val playerSurfaceSourceUrl = if (isP2pPlaybackActive) p2pResolvedSourceUrl else activePlaybackSourceUrl
         val playbackKey = activePlaybackKey
         val initialPositionRequestKey = currentInitialPositionRequestKey()
-
-        val resolvedAutoEngineState = remember(sourcePlaybackKey) {
-            mutableStateOf<AndroidPlaybackEngine?>(null)
-        }
-        if (!initialLoadCompleted || resolvedAutoEngineState.value == null) {
-            resolvedAutoEngineState.value = resolveAutoPlaybackEngine(
-                playbackEngineSetting = playerSettingsUiState.androidPlaybackEngine,
-                videoId = activeVideoId,
-                streamFilename = activeTorrentFilename ?: activeStreamFilename,
-                streamName = activeStreamTitle,
-                streamDescription = activeStreamSubtitle,
-                contentTitle = title,
-                genres = playerMeta?.genres.orEmpty(),
-                country = playerMeta?.country,
-            )
-        }
-        val resolvedAutoEngine = resolvedAutoEngineState.value
-
         if (playerSurfaceSourceUrl != null) {
             key(playbackKey) {
                 val active = remember { mutableStateOf(true) }
@@ -335,8 +303,34 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         InAppLogger.info("Player", "Surface detached runtime=${this@RenderPlayerRuntimeUi.hashCode()}")
                     }
                 }
-                val animeContentState = remember { mutableStateOf(false) }
-                if (isAnimePlayback && !animeContentState.value) animeContentState.value = true
+                // Genres/country come from metadata that can load after first composition, so
+                // the resolution re-runs while the source is still loading; once playback has
+                // loaded the engine is frozen, because a late metadata update must never
+                // restart a playing stream.
+                val resolvedAutoEngineState =
+                    remember(playbackKey.copy(playbackEngine = null)) { mutableStateOf<AndroidPlaybackEngine?>(null) }
+                if (!initialLoadCompleted || resolvedAutoEngineState.value == null) {
+                    resolvedAutoEngineState.value = resolveAutoPlaybackEngine(
+                        playbackEngineSetting = playerSettingsUiState.androidPlaybackEngine,
+                        videoId = activeVideoId,
+                        streamFilename = activeTorrentFilename ?: activeStreamFilename,
+                        streamName = activeStreamTitle,
+                        streamDescription = activeStreamSubtitle,
+                        contentTitle = title,
+                        genres = playerMeta?.genres.orEmpty(),
+                        country = playerMeta?.country,
+                    )
+                }
+                val resolvedAutoEngine = resolvedAutoEngineState.value
+                // Failover and manual switches are scoped to one source: a new source re-arms
+                // the failover and clears the previous engine choice. Keyed on the source, not
+                // on the full playbackKey, which includes the engine override — an effect keyed
+                // on it would undo the very switch that changed the key.
+                LaunchedEffect(playbackKey.copy(playbackEngine = null)) {
+                    engineFailoverTriggered = false
+                    engineFailoverDisarmed = false
+                    playbackEngineOverride = null
+                }
                 PlatformPlayerSurface(
                     sourceUrl = playerSurfaceSourceUrl,
                     sourceAudioUrl = activeSourceAudioUrl,
@@ -345,14 +339,13 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                     clearKeys = activeStream?.behaviorHints?.clearKeys,
                     externalSubtitles = externalSubtitles,
                     streamType = activeStreamType,
-                    modifier = videoModifier,
+                    modifier = Modifier.fillMaxSize(),
                     playWhenReady = shouldPlay,
                     initialPositionMs = activeInitialPositionMs.takeIf { it > 0L },
                     initialPositionRequestKey = initialPositionRequestKey,
-                    resizeMode = if (partyPanelInset > 0.dp) PlayerResizeMode.Fit else resizeMode,
+                    resizeMode = resizeMode,
                     playbackEngine = playbackEngineOverride ?: resolvedAutoEngine,
-                    animeContent = animeContentState.value,
-                    discPlaybackEnabled = !isLiveTvPlayback && !parentMetaType.equals("live", ignoreCase = true),
+                    discPlaybackEnabled = !isLiveTvPlayback,
                     liveStream = isLiveTvPlayback,
                     controlsVisible = playerSettingsUiState.liftSubtitlesWithControls &&
                         controlsVisible && !playerControlsLocked && !isInPip && fold == null,
@@ -407,7 +400,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
 
         if (!isMiniPresentation) {
         AnimatedVisibility(
-            visible = playerSettingsUiState.pauseOverlayEnabled && pausedOverlayVisible && !controlsVisible && !playerControlsLocked && fold == null,
+            visible = playerSettingsUiState.pauseOverlayEnabled && pausedOverlayVisible && !controlsVisible && !playerControlsLocked,
             enter = fadeIn(animationSpec = tween(durationMillis = 220)),
             exit = fadeOut(animationSpec = tween(durationMillis = 180)),
         ) {
@@ -426,47 +419,35 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             )
         }
 
-        RenderPlayerControls(
-            isEpisode = isEpisode,
-            folded = fold != null,
-            modifier = panelModifier,
+        RenderPlayerControls(isEpisode = isEpisode)
+        RenderPlaybackOverlays(
+            runtime = runtime,
+            currentGestureFeedback = currentGestureFeedback,
+            p2pInitialLoadingMessage = p2pInitialLoadingMessage,
+            p2pInitialLoadingProgress = p2pInitialLoadingProgress,
+            showP2pRebufferStats = showP2pRebufferStats,
+            p2pRebufferMessage = p2pRebufferMessage,
+            p2pRebufferProgress = p2pRebufferProgress,
         )
-        Box(modifier = videoModifier) {
-            RenderPlaybackOverlays(
-                runtime = runtime,
-                currentGestureFeedback = currentGestureFeedback,
-                p2pInitialLoadingMessage = p2pInitialLoadingMessage,
-                p2pInitialLoadingProgress = p2pInitialLoadingProgress,
-                showP2pRebufferStats = showP2pRebufferStats,
-                p2pRebufferMessage = p2pRebufferMessage,
-                p2pRebufferProgress = p2pRebufferProgress,
-                folded = fold != null,
-            )
-            SubtitleSyncByEarCard(
-                visible = showSubtitleSyncByEar,
-                subtitleDelayMs = subtitleDelayMs,
-                heardCaptured = subtitleSyncHeardPositionMs != null,
-                sawCaptured = subtitleSyncSawPositionMs != null,
-                onHeard = { captureSubtitleSyncHeard() },
-                onSaw = { captureSubtitleSyncSaw() },
-                onClose = { closeSubtitleSyncByEar() },
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 16.dp, start = horizontalSafePadding, end = horizontalSafePadding),
-            )
-        }
-        }
-    }
-    // Panels sit outside the clipped video box so the docked party panel can take the freed space.
-    if (!isMiniPresentation) {
-        Box(modifier = panelModifier) {
-            RenderParty(
-                runtime = runtime,
-                panelWidth = partyPanelWidth,
-                modal = !dockPartyPanel,
-                panelVisible = showPartyPanel && !isInPip,
-            )
-            RenderPlayerModals()
+        SubtitleSyncByEarCard(
+            visible = showSubtitleSyncByEar,
+            subtitleDelayMs = subtitleDelayMs,
+            heardCaptured = subtitleSyncHeardPositionMs != null,
+            sawCaptured = subtitleSyncSawPositionMs != null,
+            onHeard = { captureSubtitleSyncHeard() },
+            onSaw = { captureSubtitleSyncSaw() },
+            onClose = { closeSubtitleSyncByEar() },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 16.dp, start = horizontalSafePadding, end = horizontalSafePadding),
+        )
+        RenderPlayerModals()
+        RenderParty(
+            runtime = runtime,
+            panelWidth = partyPanelWidth,
+            modal = !dockPartyPanel,
+            panelVisible = showPartyPanel && !isInPip,
+        )
         }
     }
 }
@@ -495,11 +476,7 @@ private fun PlayerScreenRuntime.currentInitialPositionRequestKey(): String? {
 }
 
 @Composable
-private fun PlayerScreenRuntime.RenderPlayerControls(
-    isEpisode: Boolean,
-    folded: Boolean,
-    modifier: Modifier,
-) {
+private fun PlayerScreenRuntime.RenderPlayerControls(isEpisode: Boolean) {
     val isInPip = rememberIsInPictureInPicture()
     val seekPreview = rememberSeekPreviewController(
         url = activePlaybackSourceUrl?.takeIf {
@@ -534,18 +511,12 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
     val partyState by PartyRepository.state.collectAsStateWithLifecycle()
     val partyActive = partyState.party != null
     val playerBadges = rememberPlayerBadges()
-    // Live TV channel artwork is not a title logo; retain the program title text instead.
-    val playerTitleLogo = if (isLiveTvPlayback) null else logo
-    val showPlayerTitleLogo = playerSettingsUiState.showPlayerTitleLogo && !isLiveTvPlayback
-    LaunchedEffect(folded) {
-        if (folded) {
-            controlsVisible = true
-            showParentalGuide = false
-        }
-    }
+    val enhancedSettings by remember {
+        NuvioEnhancedSettingsRepository.ensureLoaded()
+        NuvioEnhancedSettingsRepository.uiState
+    }.collectAsStateWithLifecycle()
     AnimatedVisibility(
-        visible = (controlsVisible || folded || showParentalGuide) && !playerControlsLocked && !isInPip &&
-            !(folded && isPanelOpen),
+        visible = (controlsVisible || showParentalGuide) && !playerControlsLocked && !isInPip,
         enter = fadeIn(),
         exit = fadeOut(),
     ) {
@@ -558,6 +529,9 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
         val portraitPlayback by PlayerOrientationPreference.portrait.collectAsStateWithLifecycle()
         val pipAvailable = isIos && playerSettingsUiState.miniPlayerEnabled &&
             playerController?.isPictureInPictureSupported() == true
+        // Live TV channel artwork is not a title logo; retain the program title text instead.
+        val playerTitleLogo = if (isLiveTvPlayback) null else logo
+        val showPlayerTitleLogo = playerSettingsUiState.showPlayerTitleLogo && !isLiveTvPlayback
         PlayerControlsShell(
             title = title,
             titleLogo = playerTitleLogo,
@@ -569,6 +543,10 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
             episodeTitle = activeEpisodeTitle,
             playbackSnapshot = playbackSnapshot,
             displayedPositionMs = displayedPositionMs,
+            randomNextEpisodeMode = randomNextEpisodeMode,
+            onRandomNextEpisodeModeToggle = if (isSeries && enhancedSettings.randomNextEpisodeEnabled) {
+                { randomNextEpisodeMode = !randomNextEpisodeMode }
+            } else null,
             metrics = metrics,
             resizeMode = resizeMode,
             isLocked = playerControlsLocked,
@@ -577,7 +555,11 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
             onRuntimeClick = { showRemainingTime = !showRemainingTime },
             releaseInfo = metaUiState.meta?.takeIf { it.id == parentMetaId }?.releaseInfo,
             badges = playerBadges,
-            onNextEpisodeClick = if (nextEpisodeInfo?.hasAired == true && !nextEpisodeAutoPlaySearching && nextEpisodeAutoPlayCountdown == null) {
+            hideDetails = activeSkipInterval != null && !skipIntervalDismissed,
+            onNextEpisodeClick = if (
+                (nextEpisodeInfo?.hasAired == true && !nextEpisodeAutoPlaySearching && nextEpisodeAutoPlayCountdown == null) ||
+                (isEpisode && enhancedSettings.nextEpisodeButtonEnabled && nextEpisodeInfo != null)
+            ) {
                 {
                     if (!partyBlocksControl()) playNextEpisode()
                 }
@@ -680,7 +662,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
                 { showUserRatingSheet = true }
             } else null,
             userRating = userRating,
-            onVideoSettingsClick = if (isIos || isAnimePlayback) {
+            onVideoSettingsClick = if (isIos) {
                 {
                     showVideoSettingsModal = true
                     controlsVisible = true
@@ -698,15 +680,9 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
                     openEpisodesPanel()
                 }
             } else null,
-            chapters = chapters,
-            onChaptersClick = if (chapters.isNotEmpty()) {
+            onChaptersClick = if (playbackSnapshot.chapters.isNotEmpty()) {
                 {
                     openChaptersPanel()
-                }
-            } else null,
-            onDiscTitlesClick = if (!isLiveTvPlayback && playbackSnapshot.discTitles.size > 1) {
-                {
-                    openDiscTitlesPanel()
                 }
             } else null,
             onLiveChannelsClick = if (isLiveTvPlayback) {
@@ -799,25 +775,9 @@ private fun PlayerScreenRuntime.RenderPlayerControls(
                 }
             },
             horizontalSafePadding = horizontalSafePadding,
-            modifier = modifier,
+            modifier = Modifier.fillMaxSize(),
             seekPreview = seekPreview,
             onTimelineTouchChange = { touching -> isTouchingTimeline = touching },
-            foldLayout = folded,
-            gestureController = gestureController,
-            onWake = {
-                controlsVisible = true
-                controlsActivityTick += 1
-            },
-        )
-    }
-    AnimatedVisibility(
-        visible = folded && playerControlsLocked && !isInPip,
-        enter = fadeIn(),
-        exit = fadeOut(),
-    ) {
-        FoldLockedControls(
-            onUnlock = { unlockPlayerControls() },
-            modifier = modifier,
         )
     }
 }
@@ -831,7 +791,6 @@ private fun BoxScope.RenderPlaybackOverlays(
     showP2pRebufferStats: Boolean,
     p2pRebufferMessage: String?,
     p2pRebufferProgress: Float?,
-    folded: Boolean,
 ) {
     runtime.run {
         val overlaySnapshot = if (playerControlsLocked && lockedOverlayVisible) {
@@ -860,7 +819,7 @@ private fun BoxScope.RenderPlaybackOverlays(
         PlayerPlaybackOverlays(
             playerControlsLocked = playerControlsLocked,
             useLegacyLayout = playerSettingsUiState.useLegacyPlayerLayout,
-            lockedOverlayVisible = lockedOverlayVisible && !folded,
+            lockedOverlayVisible = lockedOverlayVisible,
             showRemainingTime = showRemainingTime,
             playbackSnapshot = overlaySnapshot,
         displayedPositionMs = displayedPositionMs,
@@ -987,9 +946,6 @@ private fun PlayerScreenRuntime.openQualityPanel() {
 private fun PlayerScreenRuntime.playerQualityControlLabel(): String {
     if (playerQualityState.isLoading) return playbackResolutionLabel(forButton = true) ?: "Quality"
     val label = playerQualityState.labelFor(selectedPlayerQualityId, forButton = true)
-    if (label.isNullOrBlank() && selectedPlayerQualityId == null && playerQualityState.hasSelectableQualities) {
-        return playbackResolutionLabel(forButton = true)?.let { "Auto $it" } ?: "Auto"
-    }
     if (!label.isNullOrBlank()) {
         return if (selectedPlayerQualityId == null && playerQualityState.hasSelectableQualities) {
             "Auto $label"
@@ -1019,28 +975,8 @@ private fun PlayerScreenRuntime.RenderPlayerModals() {
     } else {
         Snapshot.withoutReadObservation { scrubbingPositionMs ?: playbackSnapshot.positionMs }
     }
+    val snapshotChapters by remember(this) { derivedStateOf { playbackSnapshot.chapters } }
     val snapshotMediaInfoJson by remember(this) { derivedStateOf { playbackSnapshot.mediaInfoJson } }
-    PlayerChaptersPanel(
-        visible = showChaptersPanel && chapters.isNotEmpty(),
-        chapters = chapters,
-        positionMs = displayedPositionMs,
-        durationMs = playbackSnapshot.durationMs,
-        onChapterSelected = { selectChapter(it) },
-        onDismiss = {
-            showChaptersPanel = false
-            controlsVisible = true
-        },
-    )
-    PlayerDiscTitlesPanel(
-        visible = showDiscTitlesPanel && playbackSnapshot.discTitles.size > 1,
-        titles = playbackSnapshot.discTitles,
-        activeIndex = playbackSnapshot.activeDiscTitleIndex,
-        onTitleSelected = { selectDiscTitle(it) },
-        onDismiss = {
-            showDiscTitlesPanel = false
-            controlsVisible = true
-        },
-    )
     PlayerScreenModalHosts(
         pendingP2pSwitch = pendingP2pSwitch,
         onPendingP2pSwitchChanged = { pendingP2pSwitch = it },
@@ -1148,7 +1084,6 @@ private fun PlayerScreenRuntime.RenderPlayerModals() {
             playerController?.configureIosVideoOutput(PlayerSettingsRepository.uiState.value)
         },
         onVideoSettingsModalDismissed = { showVideoSettingsModal = false },
-        animeEnhancementStatus = playbackSnapshot.animeEnhancement,
         showSourcesPanel = showSourcesPanel,
         sourceStreamsState = sourceStreamsState,
         contentTitle = title,
@@ -1259,6 +1194,20 @@ private fun PlayerScreenRuntime.RenderPlayerModals() {
             showEpisodesPanel = false
             episodeStreamsPanelState = EpisodeStreamsPanelState()
             PlayerStreamsRepository.clearEpisodeStreams()
+            controlsVisible = true
+        },
+        showChaptersPanel = showChaptersPanel,
+        chapters = snapshotChapters,
+        onChapterSelected = { chapter ->
+            val targetMs = chapter.startMs.coerceAtLeast(0L)
+            finishTimelineScrub(targetMs)
+            playerController?.seekTo(targetMs)
+            scheduleProgressSyncAfterSeek()
+            showChaptersPanel = false
+            controlsVisible = true
+        },
+        onChaptersPanelDismissed = {
+            showChaptersPanel = false
             controlsVisible = true
         },
         showSubmitIntroModal = showSubmitIntroModal,

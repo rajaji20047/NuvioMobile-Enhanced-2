@@ -90,8 +90,6 @@ import nuvio.composeapp.generated.resources.settings_anilist_disconnect_descript
 import nuvio.composeapp.generated.resources.anilist_logo
 import nuvio.composeapp.generated.resources.settings_wetrakr_disconnect_description
 import nuvio.composeapp.generated.resources.wetrakr_logo
-import nuvio.composeapp.generated.resources.settings_publicmetadb_disconnect_description
-import nuvio.composeapp.generated.resources.publicmetadb_logo
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_cancel
 import nuvio.composeapp.generated.resources.settings_tracking_connect_with_code
@@ -239,7 +237,6 @@ internal fun TrackingProviderCards(
         MdbListProviderCard(Modifier.fillMaxWidth())
         AniListProviderCard(Modifier.fillMaxWidth())
         WeTrakrProviderCard(Modifier.fillMaxWidth())
-        PublicMetaDbProviderCard(Modifier.fillMaxWidth())
     }
 
     deviceCodeBrand?.let { brand ->
@@ -770,9 +767,9 @@ private fun TrackingDisconnectDialog(
                 TrackingBrand.MDBLIST -> stringResource(Res.string.settings_mdblist_disconnect_description)
                 TrackingBrand.ANILIST -> stringResource(Res.string.settings_anilist_disconnect_description)
                 TrackingBrand.WETRAKR -> stringResource(Res.string.settings_wetrakr_disconnect_description)
-                TrackingBrand.PUBLICMETADB -> stringResource(Res.string.settings_publicmetadb_disconnect_description)
                 TrackingBrand.NUVIO,
                 TrackingBrand.TMDB,
+                TrackingBrand.PUBLICMETADB,
                 -> stringResource(
                     Res.string.settings_tracking_disconnect_description,
                     brand.displayName,
@@ -838,11 +835,11 @@ internal fun TrackingBrandGlyph(
             modifier = modifier,
             contentScale = ContentScale.Fit,
         )
-        TrackingBrand.PUBLICMETADB -> Image(
-            painter = painterResource(Res.drawable.publicmetadb_logo),
+        TrackingBrand.PUBLICMETADB -> Icon(
+            imageVector = Icons.Rounded.Sync,
             contentDescription = contentDescription,
             modifier = modifier,
-            contentScale = ContentScale.Fit,
+            tint = MaterialTheme.nuvio.colors.accent,
         )
         TrackingBrand.NUVIO -> Icon(
             imageVector = Icons.Rounded.Sync,
@@ -864,9 +861,9 @@ private fun TrackingBrandWordmark(
         TrackingBrand.MDBLIST -> integrationLogoPainter(IntegrationLogo.MdbList)
         TrackingBrand.ANILIST -> painterResource(Res.drawable.anilist_logo)
         TrackingBrand.WETRAKR -> painterResource(Res.drawable.wetrakr_logo)
-        TrackingBrand.PUBLICMETADB -> painterResource(Res.drawable.publicmetadb_logo)
         TrackingBrand.NUVIO,
         TrackingBrand.TMDB,
+        TrackingBrand.PUBLICMETADB,
         -> return
     }
     if (brand == TrackingBrand.MDBLIST || brand == TrackingBrand.ANILIST || brand == TrackingBrand.WETRAKR || brand == TrackingBrand.PUBLICMETADB) {

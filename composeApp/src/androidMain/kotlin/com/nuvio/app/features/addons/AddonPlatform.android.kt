@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.nuvio.app.core.build.AppVersionConfig
 import com.nuvio.app.core.diagnostics.SentryNetworkBreadcrumbInterceptor
 import com.nuvio.app.core.network.API_RESPONSE_MAX_BYTES
+import com.nuvio.app.core.network.DynamicDnsOverHttps
 import com.nuvio.app.core.network.IPv4FirstDns
 import com.nuvio.app.core.network.NetworkErrorInterceptor
 import com.nuvio.app.core.network.SharedOkHttpClient
@@ -118,7 +119,7 @@ private fun buildAddonHttpClient(cache: Cache? = null): OkHttpClient =
     SharedOkHttpClient.base.newBuilder()
         .dispatcher(addonDispatcher)
         .dns(IPv4FirstDns())
-        .connectTimeout(15, TimeUnit.SECONDS)
+        .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
         .followRedirects(true)
@@ -205,8 +206,31 @@ private fun readResponseBodyLimited(body: ResponseBody?, maxBytes: Int): String 
     return if (readResult.truncated) "$decoded\n...[truncated]" else decoded
 }
 
-private fun readResponseBody(body: ResponseBody?): String =
-    readResponseBodyLimited(body, API_RESPONSE_MAX_BYTES)
+private fun readResponseBody(body: ResponseBody?): String {
+    if (body == null) return ""
+    // Upstream's byte cap (API_RESPONSE_MAX_BYTES) plus the fork's gzip
+    // decompression and charset detection, applied to the capped bytes.
+    val readResult = body.byteStream().use { stream ->
+        readAtMostBytes(stream, API_RESPONSE_MAX_BYTES.coerceAtLeast(0))
+    }
+    var bytes = readResult.bytes
+    if (bytes.size >= 2 && (bytes[0].toInt() and 0xFF) == 0x1F && (bytes[1].toInt() and 0xFF) == 0x8B) {
+        bytes = runCatching {
+            java.util.zip.GZIPInputStream(java.io.ByteArrayInputStream(bytes)).use { it.readBytes() }
+        }.getOrDefault(bytes)
+    }
+    val decoded = runCatching {
+        com.nuvio.app.features.autosync.SubtitleCharsetDetector.decode(bytes)
+    }.getOrElse {
+        val charset = body.contentType()?.charset(Charsets.UTF_8) ?: Charsets.UTF_8
+        try {
+            String(bytes, charset)
+        } catch (_: Exception) {
+            String(bytes, Charsets.UTF_8)
+        }
+    }
+    return if (readResult.truncated) "$decoded\n...[truncated]" else decoded
+}
 
 private suspend fun executeTextRequest(
     method: String,
@@ -299,12 +323,18 @@ actual suspend fun httpPostJson(url: String, body: String): String =
 actual suspend fun httpGetTextWithHeaders(
     url: String,
     headers: Map<String, String>,
-): String =
-    executeTextRequest(
+): String {
+    val effectiveHeaders = if (headers.keys.none { it.equals("Accept", ignoreCase = true) }) {
+        mapOf("Accept" to "*/*") + headers
+    } else {
+        headers
+    }
+    return executeTextRequest(
         method = "GET",
         url = url,
-        headers = mapOf("Accept" to "application/json") + headers,
+        headers = effectiveHeaders,
     )
+}
 
 actual suspend fun httpPostJsonWithHeaders(
     url: String,
@@ -333,7 +363,8 @@ actual suspend fun httpRequestRaw(
     withContext(Dispatchers.IO) {
         val normalizedMethod = method.uppercase()
         val sanitizedHeaders = headers.withoutAcceptEncoding()
-        val builder = Request.Builder().url(url)
+        val cleanUrl = if (url.contains('#')) url.substringBefore('#') else url
+        val builder = Request.Builder().url(cleanUrl)
         sanitizedHeaders.forEach { (key, value) ->
             builder.header(key, value)
         }

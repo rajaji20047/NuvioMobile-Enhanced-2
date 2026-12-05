@@ -68,12 +68,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.ViewAgenda
-import com.nuvio.app.features.downloads.DownloadsQueueDialog
-import com.nuvio.app.features.downloads.DownloadItem
-import com.nuvio.app.features.downloads.DownloadsRepository
-import com.nuvio.app.features.downloads.DownloadDeleteConfirmation
-import com.nuvio.app.features.downloads.OpenDownloadsFolderButton
-import com.nuvio.app.features.downloads.formatDownloadPercent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
@@ -144,6 +138,12 @@ import com.nuvio.app.features.debrid.DebridProviders
 import com.nuvio.app.features.debrid.DebridSettingsRepository
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaVideo
+import com.nuvio.app.features.downloads.DownloadDeleteConfirmation
+import com.nuvio.app.features.downloads.DownloadItem
+import com.nuvio.app.features.downloads.DownloadsQueueDialog
+import com.nuvio.app.features.downloads.DownloadsRepository
+import com.nuvio.app.features.downloads.OpenDownloadsFolderButton
+import com.nuvio.app.features.downloads.formatDownloadPercent
 import com.nuvio.app.features.home.HomeCatalogSection
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
@@ -274,6 +274,7 @@ fun LibraryScreen(
         } else {
             0
         }
+    val enhancedLibraryContent = rememberLibraryEnhancedContent(uiState.items)
     var serverShelves by remember { mutableStateOf<List<LibraryServerShelf>?>(null) }
     var serverShelvesRequest by remember { mutableStateOf(0) }
     var selectedProviderId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -286,6 +287,8 @@ fun LibraryScreen(
     var selectedCloudItemKey by rememberSaveable { mutableStateOf<String?>(null) }
     var showTorboxConnectDialog by rememberSaveable { mutableStateOf(false) }
     val torboxConnected = cloudSettings.apiKeyFor(DebridProviders.TORBOX_ID).isNotBlank()
+    var selectedLibrarySectionKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedLibraryType by rememberSaveable { mutableStateOf<String?>(null) }
     var libraryGenre by rememberSaveable { mutableStateOf<String?>(null) }
     var libraryYear by rememberSaveable { mutableStateOf<String?>(null) }
     var libraryWatchedFilterName by rememberSaveable { mutableStateOf(LibraryWatchedFilter.ALL.name) }
@@ -316,7 +319,7 @@ fun LibraryScreen(
     }
     val orderListKeys = if (!sourceMode.showsLibrarySections) emptyList() else {
         if (displaySettings.layoutMode == LibraryLayoutMode.HORIZONTAL) currentModeSections.map { it.type }
-        else listOfNotNull(currentModeSections.firstOrNull { it.type == displaySettings.selectedSectionKey }?.type
+        else listOfNotNull(currentModeSections.firstOrNull { it.type == selectedLibrarySectionKey }?.type
             ?: currentModeSections.firstOrNull()?.type)
     }
     val providerOrders = rememberLibraryProviderOrders(uiState.sourceMode, orderListKeys, effectiveSortOption)
@@ -336,6 +339,8 @@ fun LibraryScreen(
     val verticalProjection = remember(
         currentModeSections,
         uiState.sourceMode,
+        selectedLibrarySectionKey,
+        selectedLibraryType,
         libraryGenre,
         libraryYear,
         libraryWatchedFilter,
@@ -349,8 +354,8 @@ fun LibraryScreen(
             buildLibraryVerticalProjection(
                 sections = currentModeSections,
                 sourceMode = uiState.sourceMode,
-                selectedSectionKey = displaySettings.selectedSectionKey,
-                selectedType = displaySettings.selectedType,
+                selectedSectionKey = selectedLibrarySectionKey,
+                selectedType = selectedLibraryType,
                 sortOption = visibleSortOption,
                 providerOrders = providerOrders.ranks,
                 selectedGenre = libraryGenre,
@@ -511,18 +516,23 @@ fun LibraryScreen(
             ) {
                 NuvioScreenHeader(
                     title = when (sourceMode) {
+                        LibraryViewMode.Downloaded -> stringResource(Res.string.compose_settings_root_downloads_title)
                         LibraryViewMode.Saved -> when (uiState.sourceMode) {
                             LibrarySourceMode.LOCAL -> stringResource(Res.string.library_title)
-                            LibrarySourceMode.TRAKT -> "Trakt"
-                            LibrarySourceMode.SIMKL -> "Simkl"
-                            LibrarySourceMode.MDBLIST -> "MDBList"
-                            LibrarySourceMode.ANILIST -> "AniList"
-                            LibrarySourceMode.WETRAKR -> "WeTrakr"
-                            LibrarySourceMode.PUBLICMETADB -> "PublicMetaDB"
+                            LibrarySourceMode.TRAKT -> stringResource(Res.string.library_trakt_title)
+                            LibrarySourceMode.SIMKL -> stringResource(Res.string.library_simkl_title)
+                            LibrarySourceMode.MDBLIST -> stringResource(Res.string.library_mdblist_title)
+                            LibrarySourceMode.ANILIST -> stringResource(Res.string.library_anilist_title)
+                            LibrarySourceMode.WETRAKR -> stringResource(Res.string.library_wetrakr_title)
                         }
-                        LibraryViewMode.Downloaded -> stringResource(Res.string.compose_settings_root_downloads_title)
                         else -> stringResource(Res.string.library_title)
                     },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                LibrarySourceSwitch(
+                    selectedMode = sourceMode,
+                    showServers = hasServers,
+                    onModeSelected = LibraryDisplaySettingsRepository::setViewMode,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 ) {
                     if (sourceMode.showsLibrarySections) {
@@ -615,12 +625,6 @@ fun LibraryScreen(
                         LibraryDownloadsButton(onClick = onDownloadsClick)
                     }
                 }
-                LibrarySourceSwitch(
-                    selectedMode = sourceMode,
-                    showServers = hasServers,
-                    onModeSelected = LibraryDisplaySettingsRepository::setViewMode,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
                 Spacer(modifier = Modifier.height(6.dp))
             }
         }
@@ -766,7 +770,6 @@ fun LibraryScreen(
                                         LibrarySourceMode.MDBLIST -> stringResource(Res.string.library_mdblist_load_failed)
                                         LibrarySourceMode.ANILIST -> stringResource(Res.string.library_anilist_load_failed)
                                         LibrarySourceMode.WETRAKR -> stringResource(Res.string.library_wetrakr_load_failed)
-                                        LibrarySourceMode.PUBLICMETADB -> stringResource(Res.string.library_publicmetadb_load_failed)
                                     },
                                     message = uiState.errorMessage.orEmpty(),
                                     actionLabel = stringResource(Res.string.action_retry),
@@ -783,12 +786,26 @@ fun LibraryScreen(
                                 title = if (sourceMode == LibraryViewMode.Downloaded) {
                                     stringResource(Res.string.downloads_empty_library_title)
                                 } else {
-                                    libraryEmptyTitle(uiState.sourceMode)
+                                    when (uiState.sourceMode) {
+                                        LibrarySourceMode.LOCAL -> stringResource(Res.string.library_empty_title)
+                                        LibrarySourceMode.TRAKT -> stringResource(Res.string.library_trakt_empty_title)
+                                        LibrarySourceMode.SIMKL -> stringResource(Res.string.library_simkl_empty_title)
+                                        LibrarySourceMode.MDBLIST -> stringResource(Res.string.library_mdblist_empty_title)
+                                        LibrarySourceMode.ANILIST -> stringResource(Res.string.library_anilist_empty_title)
+                                        LibrarySourceMode.WETRAKR -> stringResource(Res.string.library_wetrakr_empty_title)
+                                    }
                                 },
                                 message = if (sourceMode == LibraryViewMode.Downloaded) {
                                     stringResource(Res.string.downloads_empty_library_message)
                                 } else {
-                                    libraryEmptyMessage(uiState.sourceMode)
+                                    when (uiState.sourceMode) {
+                                        LibrarySourceMode.LOCAL -> stringResource(Res.string.library_empty_message)
+                                        LibrarySourceMode.TRAKT -> stringResource(Res.string.library_trakt_empty_message)
+                                        LibrarySourceMode.SIMKL -> stringResource(Res.string.library_simkl_empty_message)
+                                        LibrarySourceMode.MDBLIST -> stringResource(Res.string.library_mdblist_empty_message)
+                                        LibrarySourceMode.ANILIST -> stringResource(Res.string.library_anilist_empty_message)
+                                        LibrarySourceMode.WETRAKR -> stringResource(Res.string.library_wetrakr_empty_message)
+                                    }
                                 },
                             )
                         }
@@ -812,8 +829,11 @@ fun LibraryScreen(
                                     sortOption = effectiveSortOption,
                                     verticalProjection = verticalProjection,
                                     watchedFilter = libraryWatchedFilter,
-                                    onSectionSelected = LibraryDisplaySettingsRepository::setSelectedSection,
-                                    onTypeSelected = LibraryDisplaySettingsRepository::setSelectedType,
+                                    onSectionSelected = { sectionKey ->
+                                        selectedLibrarySectionKey = sectionKey
+                                        selectedLibraryType = null
+                                    },
+                                    onTypeSelected = { type -> selectedLibraryType = type },
                                     onGenreSelected = { genre -> libraryGenre = genre },
                                     onYearSelected = { year -> libraryYear = year },
                                     onWatchedFilterSelected = { filter -> libraryWatchedFilterName = filter.name },
@@ -825,20 +845,28 @@ fun LibraryScreen(
                             }
                         }
                         when (displaySettings.layoutMode) {
-                            LibraryLayoutMode.HORIZONTAL -> librarySections(
-                                displaySections = librarySectionsDisplay,
-                                releaseInfoFor = releaseInfoFor,
-                                watchedKeys = watchedUiState.watchedKeys,
-                                fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
-                                sortOption = effectiveSortOption,
-                                posterPattern = effectivePosterPattern,
-                                onPosterClick = effectivePosterClick,
-                                onSectionViewAllClick = if (sourceMode == LibraryViewMode.Downloaded) null else onSectionViewAllClick,
-                                onPosterLongClick = effectivePosterLongClick,
-                                onDisintegrated = disintegration::onExited,
-                                activeDownloadItemFor = activeDownloadItemFor,
-                                onActiveDownloadTogglePause = onActiveDownloadTogglePause,
-                            )
+                            LibraryLayoutMode.HORIZONTAL -> {
+                                if (sourceMode != LibraryViewMode.Downloaded) {
+                                    libraryEnhancedSections(
+                                        content = enhancedLibraryContent,
+                                        onPosterClick = onPosterClick,
+                                    )
+                                }
+                                librarySections(
+                                    displaySections = librarySectionsDisplay,
+                                    releaseInfoFor = releaseInfoFor,
+                                    watchedKeys = watchedUiState.watchedKeys,
+                                    fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
+                                    sortOption = effectiveSortOption,
+                                    posterPattern = effectivePosterPattern,
+                                    onPosterClick = effectivePosterClick,
+                                    onSectionViewAllClick = if (sourceMode == LibraryViewMode.Downloaded) null else onSectionViewAllClick,
+                                    onPosterLongClick = effectivePosterLongClick,
+                                    onDisintegrated = disintegration::onExited,
+                                    activeDownloadItemFor = activeDownloadItemFor,
+                                    onActiveDownloadTogglePause = onActiveDownloadTogglePause,
+                                )
+                            }
                             LibraryLayoutMode.VERTICAL -> libraryVerticalContent(
                                 projection = verticalProjection,
                                 columns = gridColumns,
@@ -1160,34 +1188,29 @@ private fun LibrarySourceSwitch(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        LibraryChip(
+            label = stringResource(Res.string.library_source_saved),
+            selected = selectedMode == LibraryViewMode.Saved,
+            onClick = { onModeSelected(LibraryViewMode.Saved) },
+        )
+        LibraryChip(
+            label = stringResource(Res.string.library_source_downloaded),
+            selected = selectedMode == LibraryViewMode.Downloaded,
+            onClick = { onModeSelected(LibraryViewMode.Downloaded) },
+        )
+        LibraryChip(
+            label = stringResource(Res.string.library_source_cloud),
+            selected = selectedMode == LibraryViewMode.Cloud,
+            onClick = { onModeSelected(LibraryViewMode.Cloud) },
+        )
+        if (showServers) {
             LibraryChip(
-                label = stringResource(Res.string.library_source_saved),
-                selected = selectedMode == LibraryViewMode.Saved,
-                onClick = { onModeSelected(LibraryViewMode.Saved) },
+                label = stringResource(Res.string.library_source_servers),
+                selected = selectedMode == LibraryViewMode.Servers,
+                onClick = { onModeSelected(LibraryViewMode.Servers) },
             )
-            LibraryChip(
-                label = stringResource(Res.string.library_source_downloaded),
-                selected = selectedMode == LibraryViewMode.Downloaded,
-                onClick = { onModeSelected(LibraryViewMode.Downloaded) },
-            )
-            LibraryChip(
-                label = stringResource(Res.string.library_source_cloud),
-                selected = selectedMode == LibraryViewMode.Cloud,
-                onClick = { onModeSelected(LibraryViewMode.Cloud) },
-            )
-            if (showServers) {
-                LibraryChip(
-                    label = stringResource(Res.string.library_source_servers),
-                    selected = selectedMode == LibraryViewMode.Servers,
-                    onClick = { onModeSelected(LibraryViewMode.Servers) },
-                )
-            }
         }
+        Spacer(modifier = Modifier.weight(1f))
         Row(
             horizontalArrangement = Arrangement.spacedBy(0.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -2181,6 +2204,11 @@ private fun LazyListScope.librarySections(
         ) { entry ->
             val item = entry.item
             val activeDownload = activeDownloadItemFor?.invoke(item)
+            val posterItem = remember(item, posterPattern, releaseInfoFor) {
+                item.toMetaPreview()
+                    .copy(releaseInfo = releaseInfoFor(item))
+                    .let { if (posterPattern.isNotBlank()) it.withCustomPosterUrl(posterPattern) else it }
+            }
             val entrySource = entry.section
             DisintegratingContainer(
                 disintegrating = entry.exiting,
@@ -2194,9 +2222,6 @@ private fun LazyListScope.librarySections(
                         onTogglePause = onActiveDownloadTogglePause?.let { callback -> { callback(activeDownload) } },
                     )
                 } else {
-                    val posterItem = remember(item, posterPattern, releaseInfoFor) {
-                        item.toPosterPreview(releaseInfoFor, posterPattern)
-                    }
                     HomePosterCard(
                         item = posterItem,
                         isWatched = WatchingState.isPosterWatched(
@@ -3335,7 +3360,6 @@ private fun isoEpochDay(date: String): Long {
     return era * 146_097L + dayOfEra - 719_468L
 }
 
-
 private const val LIBRARY_SECTION_PREVIEW_LIMIT = 18
 
 private data class LibraryDisplayEntry(
@@ -3586,26 +3610,4 @@ internal fun libraryGridColumnCount(isLandscape: Boolean, isTablet: Boolean): In
     isTablet -> 5
     isLandscape -> 6
     else -> 3
-}
-
-@Composable
-private fun libraryEmptyTitle(sourceMode: LibrarySourceMode): String = when (sourceMode) {
-    LibrarySourceMode.LOCAL -> stringResource(Res.string.library_empty_title)
-    LibrarySourceMode.TRAKT -> stringResource(Res.string.library_trakt_empty_title)
-    LibrarySourceMode.SIMKL -> stringResource(Res.string.library_simkl_empty_title)
-    LibrarySourceMode.MDBLIST -> stringResource(Res.string.library_mdblist_empty_title)
-    LibrarySourceMode.ANILIST -> stringResource(Res.string.library_anilist_empty_title)
-    LibrarySourceMode.WETRAKR -> stringResource(Res.string.library_wetrakr_empty_title)
-    LibrarySourceMode.PUBLICMETADB -> stringResource(Res.string.library_publicmetadb_empty_title)
-}
-
-@Composable
-private fun libraryEmptyMessage(sourceMode: LibrarySourceMode): String = when (sourceMode) {
-    LibrarySourceMode.LOCAL -> stringResource(Res.string.library_empty_message)
-    LibrarySourceMode.TRAKT -> stringResource(Res.string.library_trakt_empty_message)
-    LibrarySourceMode.SIMKL -> stringResource(Res.string.library_simkl_empty_message)
-    LibrarySourceMode.MDBLIST -> stringResource(Res.string.library_mdblist_empty_message)
-    LibrarySourceMode.ANILIST -> stringResource(Res.string.library_anilist_empty_message)
-    LibrarySourceMode.WETRAKR -> stringResource(Res.string.library_wetrakr_empty_message)
-    LibrarySourceMode.PUBLICMETADB -> stringResource(Res.string.library_publicmetadb_empty_message)
 }

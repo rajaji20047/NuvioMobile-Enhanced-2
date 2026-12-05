@@ -54,6 +54,7 @@ internal data class HomeCatalogSettingsUiState(
     val showCatalogType: Boolean = true,
     val hideUnreleasedContent: Boolean = false,
     val followAddonsOrder: Boolean = false,
+    val cloudStreamProviderId: String? = null,
     val items: List<HomeCatalogSettingsItem> = emptyList(),
 ) {
     val signature: String
@@ -71,8 +72,9 @@ internal data class HomeCatalogSettingsUiState(
             append(showCatalogType)
             append('|')
             append(hideUnreleasedContent)
-            append('|')
             append(followAddonsOrder)
+            append('|')
+            append(cloudStreamProviderId.orEmpty())
             append('|')
             append(
                 items.joinToString(separator = "|") { item ->
@@ -129,6 +131,7 @@ internal data class HomeCatalogSettingsSnapshot(
     val heroStyle: HomeHeroStyle,
     val showCatalogType: Boolean,
     val hideUnreleasedContent: Boolean,
+    val cloudStreamProviderId: String? = null,
     val preferences: Map<String, HomeCatalogPreference>,
 )
 
@@ -152,6 +155,7 @@ private data class StoredHomeCatalogSettingsPayload(
     val showCatalogType: Boolean = true,
     val hideUnreleasedContent: Boolean = false,
     val followAddonsOrder: Boolean = false,
+    val cloudStreamProviderId: String? = null,
     val items: List<StoredHomeCatalogPreference> = emptyList(),
     val heroSourcesChosen: Boolean? = null,
 )
@@ -190,6 +194,7 @@ object HomeCatalogSettingsRepository {
     private var heroTrailerStartUnmuted = false
     private var showCatalogType = true
     private var hideUnreleasedContent = false
+    private var cloudStreamProviderId: String? = null
     private var heroSourcesChosen = false
     private var followAddonsOrder = false
 
@@ -203,6 +208,7 @@ object HomeCatalogSettingsRepository {
         heroTrailerStartUnmuted = false
         showCatalogType = true
         hideUnreleasedContent = false
+        cloudStreamProviderId = null
         heroSourcesChosen = false
         followAddonsOrder = false
         definitions = emptyList()
@@ -226,6 +232,7 @@ object HomeCatalogSettingsRepository {
         heroTrailerStartUnmuted = false
         showCatalogType = true
         hideUnreleasedContent = false
+        cloudStreamProviderId = null
         heroSourcesChosen = false
         followAddonsOrder = false
         _uiState.value = HomeCatalogSettingsUiState()
@@ -250,6 +257,7 @@ object HomeCatalogSettingsRepository {
             return
         }
         normalizePreferences()
+        enforcePinnedCollectionsAtTop()
         publish()
         persist()
     }
@@ -264,6 +272,7 @@ object HomeCatalogSettingsRepository {
         }
         lastCollectionSync = syncInput
         normalizePreferences()
+        enforcePinnedCollectionsAtTop()
         publish()
         persist()
         HomeRepository.applyCurrentSettings()
@@ -277,6 +286,7 @@ object HomeCatalogSettingsRepository {
             heroStyle = heroStyle,
             showCatalogType = showCatalogType,
             hideUnreleasedContent = hideUnreleasedContent,
+            cloudStreamProviderId = cloudStreamProviderId,
             preferences = preferences.mapValues { (key, value) ->
                 HomeCatalogPreference(
                     customTitle = value.customTitle,
@@ -287,6 +297,19 @@ object HomeCatalogSettingsRepository {
                 )
             },
         )
+    }
+
+    fun selectedCloudStreamProviderId(): String? {
+        ensureLoaded()
+        return cloudStreamProviderId
+    }
+
+    fun setCloudStreamProviderId(providerId: String?) {
+        ensureLoaded()
+        val normalized = providerId?.trim()?.takeIf { it.isNotEmpty() }
+        if (cloudStreamProviderId == normalized) return
+        cloudStreamProviderId = normalized
+        persist()
     }
 
     fun setHeroEnabled(enabled: Boolean) {
@@ -414,6 +437,7 @@ object HomeCatalogSettingsRepository {
         heroTrailerStartUnmuted = false
         showCatalogType = true
         hideUnreleasedContent = false
+        cloudStreamProviderId = null
         heroSourcesChosen = false
         followAddonsOrder = false
         preferences = emptyMap()
@@ -517,7 +541,6 @@ object HomeCatalogSettingsRepository {
             updatedPreferences[itemKey] = current.copy(order = index)
         }
         preferences = updatedPreferences
-        enforcePinnedCollectionsAtTop()
         publish()
         persist()
         HomeRepository.applyCurrentSettings()
@@ -548,6 +571,7 @@ object HomeCatalogSettingsRepository {
             showCatalogType = parsedPayload.showCatalogType
             hideUnreleasedContent = parsedPayload.hideUnreleasedContent
             followAddonsOrder = parsedPayload.followAddonsOrder
+            cloudStreamProviderId = parsedPayload.cloudStreamProviderId
             preferences = parsedPayload.items.associateBy { it.key }
             heroSourcesChosen = parsedPayload.heroSourcesChosen ?: hasStoredHeroChoice(parsedPayload.items)
             publish()
@@ -628,7 +652,6 @@ object HomeCatalogSettingsRepository {
             )
         }
         preferences = normalized.toMap()
-        enforcePinnedCollectionsAtTop()
     }
 
     private fun publish() {
@@ -679,6 +702,7 @@ object HomeCatalogSettingsRepository {
             showCatalogType = showCatalogType,
             hideUnreleasedContent = hideUnreleasedContent,
             followAddonsOrder = followAddonsOrder,
+            cloudStreamProviderId = cloudStreamProviderId,
             items = items,
         )
     }
@@ -695,6 +719,7 @@ object HomeCatalogSettingsRepository {
                     showCatalogType = showCatalogType,
                     hideUnreleasedContent = hideUnreleasedContent,
                     followAddonsOrder = followAddonsOrder,
+                    cloudStreamProviderId = cloudStreamProviderId,
                     items = preferences.values.sortedBy { it.order },
                     heroSourcesChosen = heroSourcesChosen,
                 ),
@@ -754,7 +779,6 @@ object HomeCatalogSettingsRepository {
             updatedPreferences[itemKey] = current.copy(order = index)
         }
         preferences = updatedPreferences
-        enforcePinnedCollectionsAtTop()
 
         publish()
         persist()

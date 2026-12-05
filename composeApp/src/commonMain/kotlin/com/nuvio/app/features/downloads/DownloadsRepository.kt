@@ -3,6 +3,7 @@ package com.nuvio.app.features.downloads
 import com.nuvio.app.features.details.MetaDetails
 import com.nuvio.app.core.sync.AppForegroundMonitor
 import com.nuvio.app.core.sync.AppVisibility
+import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.player.SubtitleRequestExtras
 import com.nuvio.app.features.player.addonSubtitleRequests
 import com.nuvio.app.features.streams.StreamItem
@@ -195,6 +196,15 @@ object DownloadsRepository {
         // A ClearKey file would be stored encrypted, with no keys to play it back.
         if (!sourceUrl.isSupportedDownloadUrl() || stream.behaviorHints.clearKeys != null) {
             return DownloadEnqueueResult.UnsupportedFormat
+        }
+
+        // Fork: mobile-data gate (OFF = Wi-Fi only, ON = mobile data allowed too).
+        // This setting and DownloadNetworkGuard existed for a long time but
+        // were never read here, so downloads ran on mobile data regardless.
+        // Checked before any mutation, so a blocked enqueue never replaces
+        // or deletes an existing download, and never records offline metadata.
+        if (!isDownloadNetworkAllowed()) {
+            return DownloadEnqueueResult.RequiresWifi
         }
 
         val now = DownloadsClock.nowEpochMs()
@@ -418,6 +428,13 @@ object DownloadsRepository {
         val itemsById = current.associateBy { it.id }
         val toResume = ids.distinct().mapNotNull { itemsById[it] }.filter { it.isResumable }
         if (toResume.isEmpty()) return
+
+        // Fork: mobile-data gate — refuse with the Wi-Fi toast instead of
+        // requeueing on mobile data when the user only allowed Wi-Fi.
+        if (!isDownloadNetworkAllowed()) {
+            NuvioToastController.show(DownloadEnqueueResult.RequiresWifi.toastMessage())
+            return
+        }
 
         val now = DownloadsClock.nowEpochMs()
         val resetById = toResume.associate { item ->

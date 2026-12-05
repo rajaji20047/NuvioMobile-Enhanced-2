@@ -1,7 +1,7 @@
 package com.nuvio.app
 
-import com.nuvio.app.core.ui.background.AppBackgroundHost
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
@@ -15,6 +15,7 @@ import coil3.svg.SvgDecoder
 import com.nuvio.app.core.poster.CustomPosterFallbackInterceptor
 import com.nuvio.app.core.ui.NativeProfileSwitcherController
 import com.nuvio.app.core.ui.NuvioTheme
+import com.nuvio.app.core.ui.background.AppBackgroundHost
 import com.nuvio.app.core.ui.configurePlatformImageLoader
 import com.nuvio.app.core.ui.platformProvidesImageLoader
 import com.nuvio.app.features.servers.plex.PlexArtworkInterceptor
@@ -110,9 +111,22 @@ internal fun AppEnvironment(
         ThemeSettingsRepository.amoledEnabled
     }.collectAsStateWithLifecycle()
 
-    val customThemeColors by ThemeSettingsRepository.customThemeColors.collectAsStateWithLifecycle()
+    val customThemeFirstColor by remember { ThemeSettingsRepository.customThemeFirstColor }
+        .collectAsStateWithLifecycle()
+    val customThemeSecondColor by remember { ThemeSettingsRepository.customThemeSecondColor }
+        .collectAsStateWithLifecycle()
+    val enhancedSettings by com.nuvio.app.features.settings.NuvioEnhancedSettingsRepository.uiState.collectAsStateWithLifecycle()
 
-    NuvioTheme(appTheme = selectedTheme, amoled = amoledEnabled, customThemeColors = customThemeColors) {
+    LaunchedEffect(enhancedSettings.statusBarVisible) {
+        com.nuvio.app.core.ui.AppSystemUiController.setStatusBarVisible(enhancedSettings.statusBarVisible)
+    }
+
+    NuvioTheme(
+        appTheme = selectedTheme,
+        customFirst = customThemeFirstColor,
+        customSecond = customThemeSecondColor,
+        amoled = amoledEnabled,
+    ) {
         if (drawAppBackground) {
             AppBackgroundHost {
                 content()

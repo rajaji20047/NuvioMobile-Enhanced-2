@@ -1,83 +1,57 @@
 <div align="center">
 
-  <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio" width="320" />
+  <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio Enhanced" width="320" />
 
-  <h1>Nuvio Enhanced</h1>
+  <h1>Nuvio Enhanced 2.0</h1> 
 
   <p>
-    An unofficial fork of <a href="https://github.com/NuvioMedia/NuvioMobile">Nuvio Mobile</a> that keeps pace with
-    upstream and adds the features and platform polish on top of it.
+    An advanced, feature-packed fork of <a href="https://github.com/NuvioMedia/NuvioMobile">Nuvio Mobile</a> that keeps pace with upstream while introducing a pure <b>CloudStream 3 (CS3)</b> & <b>Stremio</b> engine, out-of-the-box tracking integrations, hardware volume boost, and deep platform polish.
     <br /><br />
-    Bring your own sources. Nuvio turns them into a library with artwork, ratings, subtitles, and your place saved on every screen.
+    Bring your own sources. Nuvio Enhanced transforms them into a unified streaming library with rich artwork, ratings, synchronized subtitles, and your progress saved across all devices.
   </p>
 
   <p>
-    <a href="https://github.com/luqmanfadlli/NuvioMobile-Enhanced/releases/latest">Releases</a> ·
-    <a href="https://github.com/NuvioMedia/NuvioMobile">Upstream project</a> ·
-    <a href="https://nuvio.tv">nuvio.tv</a> ·
-    <a href="https://nuvio.tv/support">Support Nuvio</a>
+    <a href="https://github.com/rajaji20047/NuvioMobile-Enhanced/releases/latest">
+      <img src="https://img.shields.io/github/v/release/rajaji20047/NuvioMobile-Enhanced?color=blue&label=Latest%20Release&style=for-the-badge" alt="Latest Release" />
+    </a>
+    <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS-green?style=for-the-badge" alt="Platform" />
+    <img src="https://img.shields.io/badge/License-GPL--3.0-orange?style=for-the-badge" alt="License" />
   </p>
 
 </div>
 
-> **Unofficial.** This fork is not affiliated with or supported by the Nuvio team. Please report bugs you find here to
-> **this** repository, not upstream — unless you can reproduce them on an official build too.
+> [!IMPORTANT]
+> **Unofficial Fork:** This build is independently maintained and is not officially affiliated with or endorsed by the upstream Nuvio team. Please report any issues or feature requests directly to **this** repository.
 
 ---
 
-## Install
-
-### iOS — AltStore / SideStore
-
-Add this source, then install **Nuvio Enhanced** from it:
-
-```
-https://github.com/luqmanfadlli/NuvioMobile-Enhanced/raw/refs/heads/enhanced/store.json
-```
-or grab the IPA from [the latest release](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/releases/latest).
-
-#### Beta builds
-
-Pre-release builds have their own source. Add it instead of the stable one if you want to try new features early:
-
-```
-https://github.com/luqmanfadlli/NuvioMobile-Enhanced/raw/refs/heads/enhanced/store-beta.json
-```
-
-Both sources install the same app, so use only one of them on a device. Beta IPAs are also attached to the [pre-releases](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/releases).
+## 📥 Download & Install
 
 ### Android
+Download the latest pre-compiled APK directly from the releases page:
+- 📲 **[Download Latest Android APK](https://github.com/rajaji20047/NuvioMobile-Enhanced/releases/latest)**
 
-Grab the APK from [the latest release](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/releases/latest). Beta APKs are on the [pre-releases](https://github.com/luqmanfadlli/NuvioMobile-Enhanced/releases).
+### iOS (AltStore / SideStore / LiveContainer)
+Grab the latest IPA build from the releases page and sideload via your preferred tool:
+- 🍏 **[Download Latest iOS IPA](https://github.com/rajaji20047/NuvioMobile-Enhanced/releases/latest)**
 
 ---
 
-## What Enhanced adds
+## ✨ What Nuvio Enhanced Adds
 
-Everything below is added on top of upstream Nuvio Mobile. Features that upstream has since adopted are dropped from this list.
+Everything listed below has been built and refined on top of upstream Nuvio Mobile:
 
-### Home
+### 🔌 Next-Gen Extensions & Providers Engine
 
-| Feature | Where | Default |
+| Feature | Description | Where |
 |---|---|---|
-| **Hero trailer autoplay** — trailers play in the hero carousel instead of static artwork. The carousel stops auto-advancing while a trailer plays, so it only moves when you swipe. | Settings → Layout → Home Layout → **Hero Trailer Playback** | Off |
-| **Trailer start with sound** — start the hero trailer unmuted instead of muted. You can still mute it with the speaker button. Appears once trailer playback is on. | Settings → Layout → Home Layout → **Start with sound** | Off |
-| **Trailer start delay** — how long the artwork holds before the trailer starts, `Instant` to 10 s. Appears once trailer playback is on. | Settings → Layout → Home Layout → **Trailer Start Delay** | Instant |
-| **Hero style** — `Full-bleed` (artwork spans the screen) or `Card` (rounded, inset). | Settings → Layout → Home Layout → **Hero Style** | Full-bleed |
-| **Dynamic background** — tints the home screen with a gradient pulled from the featured artwork's colours. | Settings → Layout → Home → **Dynamic background color** | Off |
-| **Catalog accent underline** — accent rule under each catalog row heading. | Settings → Layout → Home → **Catalog accent underline** | Off |
-| **Smart hero framing** — when a wide backdrop is cropped to fit the hero, the visible part is chosen to keep the subject in frame instead of always cutting to the centre. | — | Always on |
-| **Accent gradient on more surfaces** — the theme's accent gradient also colours settings and Profile Insight icons, Taste DNA bars and chips, the catalog accent underline, primary buttons, and the tinted iOS tab bar in every tab bar mode. | Settings → Layout → **Theme** | Follows the selected theme |
+| **Pure CloudStream 3 (CS3) Architecture** | Full native integration with CloudStream 3 repositories and plugins. Clean, stable, and lightweight memory footprint. | Settings → Extensions → CloudStream |
+| **Repository Master Toggles** | Turn entire extension repositories on or off with a single master toggle, or manage individual plugins granularly. | Settings → Extensions → Repositories |
+| **Stremio Addon Ecosystem** | Native support for Stremio community and official addons for catalog discovery and multi-source streaming. | Settings → Extensions → Stremio Addons |
+| **Home Screen Extension Selector** | Switch between all active extensions or choose a specific extension to instantly display dedicated catalog shelves. | Home Screen header dropdown |
+| **Ordered Catalog Shelves** | Catalogs load concurrently with strict priority ordering: Stremio addons first, followed by CloudStream plugins. | Home Screen |
 
-### Appearance
-
-| Feature | Where | Default |
-|---|---|---|
-| **App background** — set a photo from your gallery or any image URL (JPG, PNG, GIF or WebP) as the background behind every screen. | Settings → Appearance → **Background** | Default |
-| **Glass UI** *(experimental)* — cards, sheets, dialogs and headers become frosted glass over the app background, with `Dark`, `Balanced` and `Vivid` styles. | Settings → Appearance → **Glass UI** | Off |
-| **More posters in landscape** — Discover and collection folders show 6 posters per row in landscape on phones and 7 on tablets. | — | Always on |
-
-### Player
+---
 
 | Feature | Where | Default |
 |---|---|---|
@@ -129,13 +103,18 @@ Upstream Nuvio has no Live TV. This fork adds the whole feature.
 | **Category search** — Live TV search also matches channel categories. | Live TV → search | Always on |
 | **Show Live TV in navigation** — the tab appears once at least one source is configured. | Settings → Integrations → Live TV → **Show Live TV in navigation** | On |
 
-### Profiles
+### 🎯 Out-of-the-Box Tracking Accounts
 
-| Feature | Where | Default |
+All major tracking platforms are pre-configured with verified credentials so you can link your account instantly without "Missing credentials" errors:
+
+| Tracker | Authentication & Sync Capabilities | Verification Link |
 |---|---|---|
-| **Profile Insights** — activity, library and taste breakdowns for the active profile, in Overview and Taste sections. | Settings → **Profile** | Always available |
-| **Custom profile background** — point a profile at any `http(s)` image URL. | Edit Profile → **Choose Profile Background** → Custom → **Custom background URL** | None |
-| **Biometric unlock** — unlock the PIN-locked primary profile with fingerprint or Face ID at launch and when switching profiles. The PIN stays available as a fallback. Biometric data never leaves the device; adding or removing a fingerprint or face turns it off until you re-enable it with your PIN. | Edit Profile (primary profile, PIN lock on) → **Biometric unlock** | Off |
+| **Trakt.tv** | Full watch progress, continuous watching sync, scrobbling, and personal lists. Supports both Quick Device Code and Browser OAuth. | `https://auth.trakt.tv/activate` |
+| **SIMKL** | Complete watch history and watchlist synchronization for Anime, TV Series, and Movies via fast PIN authorization. | `https://simkl.com/pin` |
+| **MDBList** | Direct Device Code authorization to sync your custom MDBList collections, personal lists, and watch progress. | `https://mdblist.com/oauth/device/` |
+| **AniList** | Native anime tracking, episode progress, list statuses (Watching, Planning, Completed, etc.), and score syncing. | Settings → Tracking → AniList |
+| **WeTrakr** | Deep synchronization for continue watching, watch history, lists, and ratings. | Settings → Tracking → WeTrakr |
+| **IntroDB Skipping** | Automated intro and outro skipping for supported anime and television series. | Automated during playback |
 
 ### Details & discovery
 
@@ -166,16 +145,24 @@ Upstream Nuvio has no Live TV. This fork adds the whole feature.
 | **Preferred audio language** — streams in your preferred audio language rank higher, then the secondary language, then multi-audio releases; streams clearly in another language rank lower. Untagged single-audio releases count as English when English is your first language. Uses the languages you already set for audio, read from addon metadata, flags and names such as `ITA` or `Latino`. | Settings → Playback → Audio → **Preferred audio language** | Device language |
 | **Smart auto-play** — a fourth stream selection mode that waits for sources up to your stream timeout, then plays the *Best match* stream without asking. The loading screen shows how many sources have answered and the best candidate so far. With *Fall back to the next source* on, a failed start moves to the next ranked stream, and the next episode keeps the same release group when it can. Stored on this device only, so the official app is not affected. | Settings → Playback → Stream auto-play → **Stream selection** → **Smart auto-play** | Off |
 
-### Library
+---
 
-| Feature | Where | Default |
-|---|---|---|
-| **Library Calendar** — show release date of ongoing series in the library. | Library screen → **calendar icon toggle** | — |
-| **WeTrakr Library** — browse your WeTrakr lists as a Library source once WeTrakr is connected. | Library screen → source picker → **WeTrakr** | — |
-| **AniList Library** — browse your AniList anime lists as a Library source once AniList is connected. | Library screen → source picker → **AniList** | — |
-| **PublicMetaDB Library** — browse your PublicMetaDB lists as a Library source once PublicMetaDB is connected. | Library screen → source picker → **PublicMetaDB** | — |
+### 🎬 Ultimate Video Player & Audio
 
-### Downloads
+| Feature | Description | Where | Default |
+|---|---|---|---|
+| **Digital Volume Boost (Up to 200%)** | Hardware-accelerated Loudness Enhancer for ExoPlayer and digital boost for MPV with a distinct amber indicator. | Swipe up past 100% on right side | Always on |
+| **Fast Seekbar Thumbnails** | Scrubbing preview frames decoded with high performance using a native Rust decoder. | Settings → Playback → **Seek Bar Thumbnails** | On |
+| **Tap-to-Seek & Scrubbing** | Tap anywhere on the progress bar to jump directly, with live buffered range indication. | Player screen overlay | Always on |
+| **Swipe to Seek Toggle** | Prevent accidental timeline scrubbing during touch gestures while preserving volume and brightness controls. | Settings → Playback → **Swipe to Seek** | On |
+| **Stream Quality Selector** | Dynamic HLS stream quality picker with resolution badges on both legacy and modern layouts. | Player screen overlay | Best available |
+| **Playback Info Inspector** | Real-time technical readout showing video resolution, audio codec, bitrate, and container info. | Player screen overlay → **Info** | — |
+| **Subtitle Sync by Ear** | Tap "Heard" when spoken and "Saw" when shown to automatically calculate and apply the subtitle offset. | Subtitles panel → **Sync by ear** | — |
+| **Picture-in-Picture & Mini Player** | Smooth PiP window switching or in-app floating mini player for multitasking. | Player header / Settings → Playback | On |
+| **Private Viewing Mode** | Play any title without recording watch progress or scrobbling to connected trackers. | Settings → Playback → **Private Viewing** | Off |
+| **Custom Playback Buffers** | Configure min, max, start, and stall buffer limits to prevent buffering on slower connections. | Settings → Playback → **Custom Playback Buffers** | Optimized |
+
+---
 
 | Feature | Where | Default |
 |---|---|---|
@@ -184,26 +171,28 @@ Upstream Nuvio has no Live TV. This fork adds the whole feature.
 | **Background downloads (iOS)** — a download keeps transferring after you leave the app, instead of stalling the moment it's backgrounded. Doesn't survive a full force-quit. | — | Always on |
 | **Legacy download** *(iOS)* — write downloads straight into the downloads folder like the original Nuvio, for installs where finished background downloads fail to save. Downloads pause when the app goes to the background. | Settings → Downloads → **Legacy download** | Off |
 
-### Tracking
+### 📺 Live TV (IPTV)
 
-| Feature | Where | Default |
+Upstream Nuvio lacks Live TV support. Nuvio Enhanced integrates an entire IPTV suite:
+
+| Feature | Where | Status |
 |---|---|---|
-| **AniList** — connect your AniList account to sync anime watch progress, watched episodes, list status (Watching, Planning, Completed, Paused, Dropped, Rewatching) and scores. AniList can also be the source for Continue Watching and the Library. Titles are matched to AniList through IMDb, MAL, Kitsu and AniDB IDs. Connected per profile. | Settings → Tracking → **AniList** → **Connect AniList** | Not connected |
-| **WeTrakr** — connect your WeTrakr account to sync lists, watch history, ratings, scrobbles and Continue Watching. WeTrakr can also be the source for the Library (Planning, Watching, Waiting, Watched, Paused, Dropped). | Settings → Tracking → **WeTrakr** → **Connect WeTrakr** | Not connected |
-| **PublicMetaDB** — connect with your own PublicMetaDB API key to sync scrobbles, ratings, personal lists and watched history. PublicMetaDB can also be the source for the Library. | Settings → Tracking → **PublicMetaDB** | Not connected |
-| **Sign in with a code** — device-code sign-in for **Trakt** and **SIMKL**, for when the browser redirect will not come back, especially for installation within LiveContainer. Shows a code to enter on any other device. | Settings → Tracking → provider card → **Connect with code** | — |
+| **M3U / M3U8 Playlists** | Settings → Integrations → Live TV → **Playlists** | Fully supported |
+| **Xtream Codes API** | Settings → Integrations → Live TV → **Providers** → Xtream | Server, user & password |
+| **Stalker Portal** | Settings → Integrations → Live TV → **Providers** → Stalker Portal | Portal URL & MAC |
+| **TV Guide (EPG)** | Settings → Integrations → Live TV → **TV Guide (EPG)** | Auto-detected & custom XMLTV |
+| **Navigation Tab** | Automatically appears in navigation when at least one playlist or provider is configured. | Dynamic |
 
-### Navigation & settings
+---
 
-| Feature | Where | Default |
-|---|---|---|
-| **Floating nav bar on iPad and tablets** — the jelly floating pill, with inline labels on tablets. | Settings → Layout → navigation bar style | — |
-| **Blurred bottom sheets** *(Android)* — bottom sheets blur the screen behind them, as on iOS. | — | Always on |
-| **Nav bar at the top** — move the floating nav bar to the top of the screen. | Settings → Layout → navigation bar → **Position** | Bottom |
-| **DNS over HTTPS** — pick an encrypted DNS provider for all of Nuvio's connections (addons, metadata, images, sync, trackers and the ExoPlayer engine). The rest of the device keeps its own DNS. libmpv and web sign-in pages still use the system DNS. | Settings → Advanced → **DNS** | System default |
-| **Discord Rich Presence** — show what you're watching on your Discord profile, on Android and iOS. | Settings → Integrations → **Discord** | Off |
+### 🎨 Personalization & Visual Polish
 
-### iOS look and feel
+- **Custom HSV Theme Picker:** Full custom color picker with Saturation/Value palette and Hue slider to style the entire app to your exact preference.
+- **Hero Trailer Autoplay:** Stream high-definition trailers right in the hero carousel with customizable delay, sound defaults, and aspect-ratio letterbox zoom.
+- **Dynamic Artwork Backgrounds:** Atmospheric gradient blending matching the active movie or show artwork.
+- **Biometric Security:** Unlock PIN-locked profiles with fingerprint or Face ID for local privacy.
+- **Episode Navigator:** Sticky series search bar to filter by episode title, plot, season, or rating.
+- **In-App Ratings (1–10 Stars):** Rate media directly on detail pages and sync scores back to your connected trackers.
 
 | Feature | Where | Default |
 |---|---|---|
@@ -229,47 +218,41 @@ Upstream Nuvio has no Live TV. This fork adds the whole feature.
 
 ---
 
-## Build from source
+## 🛠️ Build from Source
 
+### Android Build
+Requires Android Studio, JDK 17, and Cargo (for native seekbar Rust components):
 ```bash
-git clone https://github.com/luqmanfadlli/NuvioMobile-Enhanced.git
-cd NuvioMobile-Enhanced
-git checkout enhanced
+# Add Rust Android targets (one-time setup):
+rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+cargo install cargo-ndk --locked
+
+# Assemble Release APK:
+./gradlew :androidApp:assembleFullRelease
 ```
 
-### Android
-
-Requires Android Studio and the Android SDK.
-
-```bash
-./gradlew :androidApp:assembleFullDebug        # sideload flavour
-./gradlew :androidApp:assemblePlaystoreDebug   # store flavour
-```
-
-### iOS
-
-Requires macOS and Xcode.
-
+### iOS Build
+Requires macOS, Xcode, and CocoaPods:
 ```bash
 env NUVIO_IOS_DISTRIBUTION=full xcodebuild \
   -project iosApp/iosApp.xcodeproj \
   -scheme iosApp \
-  -configuration Debug \
-  -sdk iphonesimulator \
-  -derivedDataPath build/ios-derived-full-simulator \
+  -configuration Release \
+  -sdk iphoneos \
+  -derivedDataPath build/ios-derived-full \
   CODE_SIGNING_ALLOWED=NO \
   build
 ```
 
-## Staying in sync
+---
 
-This fork tracks `upstream/cmp-rewrite` and merges upstream releases as they land. If you are working on the fork:
+## ☕ Support Nuvio Enhanced 2.0
 
-```bash
-git remote add upstream https://github.com/NuvioMedia/NuvioMobile.git
-git fetch upstream
-git merge upstream/cmp-rewrite
-```
+Every update of Nuvio Enhanced 2.0 comes from one person's free time — no team, no sponsors, no ads.
+
+If this app made your movie nights better, a small coffee from you means it stays free and keeps getting better.
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-raja__ji-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/raja_ji)
 
 ---
 

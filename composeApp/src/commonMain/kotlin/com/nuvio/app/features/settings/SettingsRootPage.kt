@@ -1,6 +1,5 @@
 package com.nuvio.app.features.settings
 
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -8,166 +7,357 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.People
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.AppLoadingProfileAvatar
 import com.nuvio.app.core.ui.accentBrush
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.core.ui.themePalette
 import com.nuvio.app.features.profiles.ProfileRepository
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.runtime.Composable
-import nuvio.composeapp.generated.resources.*
-import org.jetbrains.compose.resources.StringResource
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Policy
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import com.nuvio.app.core.build.AppVersionConfig
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.compose_about_version_format
+import nuvio.composeapp.generated.resources.compose_settings_page_account
+import nuvio.composeapp.generated.resources.compose_settings_page_advanced
+import nuvio.composeapp.generated.resources.compose_settings_page_appearance
+import nuvio.composeapp.generated.resources.compose_settings_page_integrations
+import nuvio.composeapp.generated.resources.compose_settings_page_licenses_attributions
+import nuvio.composeapp.generated.resources.compose_settings_page_notifications
+import nuvio.composeapp.generated.resources.compose_settings_page_playback
+import nuvio.composeapp.generated.resources.compose_settings_page_privacy_policy
+import nuvio.composeapp.generated.resources.compose_settings_root_about_section
+import nuvio.composeapp.generated.resources.compose_settings_root_account_description
+import nuvio.composeapp.generated.resources.compose_settings_root_appearance_description
+import nuvio.composeapp.generated.resources.compose_settings_root_check_updates_description
+import nuvio.composeapp.generated.resources.compose_settings_root_check_updates_title
+import nuvio.composeapp.generated.resources.compose_settings_root_content_discovery_description
+import nuvio.composeapp.generated.resources.compose_settings_root_downloads_description
+import nuvio.composeapp.generated.resources.compose_settings_root_downloads_title
+import nuvio.composeapp.generated.resources.compose_settings_root_general_section
+import nuvio.composeapp.generated.resources.compose_settings_root_integrations_description
+import nuvio.composeapp.generated.resources.compose_settings_root_notifications_description
+import nuvio.composeapp.generated.resources.compose_settings_root_profile_description
+import nuvio.composeapp.generated.resources.compose_settings_root_profile_title
+import nuvio.composeapp.generated.resources.compose_settings_root_privacy_policy_description
+import nuvio.composeapp.generated.resources.compose_settings_root_switch_profile_description
+import nuvio.composeapp.generated.resources.compose_settings_root_switch_profile_title
+import nuvio.composeapp.generated.resources.compose_settings_root_tracking_description
+import nuvio.composeapp.generated.resources.compose_settings_root_account_section
+import nuvio.composeapp.generated.resources.compose_settings_root_advanced_description
+import nuvio.composeapp.generated.resources.compose_settings_root_advanced_section
+import nuvio.composeapp.generated.resources.compose_settings_page_content_discovery
+import nuvio.composeapp.generated.resources.compose_settings_page_tracking
+import nuvio.composeapp.generated.resources.settings_nuvio_enhanced_section
+import nuvio.composeapp.generated.resources.settings_nuvio_enhanced_title
+import nuvio.composeapp.generated.resources.settings_nuvio_enhanced_description
+import nuvio.composeapp.generated.resources.compose_settings_page_whats_new
+import nuvio.composeapp.generated.resources.settings_playback_subtitle
+import nuvio.composeapp.generated.resources.party_settings_description
+import nuvio.composeapp.generated.resources.party_title
+import nuvio.composeapp.generated.resources.about_licenses_attributions_subtitle
+import nuvio.composeapp.generated.resources.whats_new_root_description
+import nuvio.composeapp.generated.resources.updates_debug_test_title
+import nuvio.composeapp.generated.resources.updates_debug_test_description
 import org.jetbrains.compose.resources.stringResource
+
+private const val PRIVACY_POLICY_URL = "https://nuvio.tv/privacy-policy"
 
 internal fun LazyListScope.settingsRootContent(
     isTablet: Boolean,
-    onPageClick: (SettingsPage) -> Unit,
+    onPlaybackClick: () -> Unit,
+    onDownloadsClick: () -> Unit,
+    onAppearanceClick: () -> Unit,
+    onAdvancedClick: () -> Unit,
+    onNotificationsClick: () -> Unit,
+    onContentDiscoveryClick: () -> Unit,
+    onNuvioEnhancedClick: () -> Unit,
+    onIntegrationsClick: () -> Unit,
+    onTrackingClick: () -> Unit,
+    onLicensesAttributionsClick: () -> Unit,
+    onWhatsNewClick: () -> Unit,
+    onCheckForUpdatesClick: (() -> Unit)? = null,
+    onTestUpdateBannerClick: (() -> Unit)? = null,
+    onAccountClick: () -> Unit,
     onSwitchProfileClick: (() -> Unit)? = null,
     onWatchPartyClick: (() -> Unit)? = null,
-    category: SettingsCategory? = null,
+    showAccountSection: Boolean = true,
+    showEnhancedSection: Boolean = true,
+    showGeneralSection: Boolean = true,
+    showAboutSection: Boolean = true,
+    showAdvancedSection: Boolean = true,
 ) {
-    // Fork: profile card at the top replaces upstream's "Switch profile" row.
-    if (onSwitchProfileClick != null && (category == null || category == SettingsCategory.You)) {
-        item(key = "profile_card") {
+    if (showAccountSection && onSwitchProfileClick != null) {
+        item {
             SettingsProfileCard(isTablet = isTablet, onClick = onSwitchProfileClick)
         }
     }
-    SettingsCategory.entries.filter { category == null || it == category }.forEach { group ->
-        item(key = group.name) {
-            SettingsGroup(isTablet = isTablet) {
-                when (group) {
-                    SettingsCategory.You -> {
-                        SettingsPageRow(
-                            page = SettingsPage.Account,
-                            description = Res.string.compose_settings_root_account_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                        if (onWatchPartyClick != null) {
-                            SettingsGroupDivider(isTablet = isTablet)
-                            SettingsNavigationRow(
-                                title = stringResource(Res.string.party_title),
-                                description = stringResource(Res.string.party_settings_description),
-                                icon = Icons.Rounded.Groups,
-                                isTablet = isTablet,
-                                onClick = onWatchPartyClick,
-                            )
-                        }
-                    }
-                    SettingsCategory.Look -> {
-                        SettingsPageRow(
-                            page = SettingsPage.Appearance,
-                            description = Res.string.settings_appearance_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
+    if (showAccountSection) {
+        item {
+            SettingsSection(
+                title = stringResource(Res.string.compose_settings_root_account_section),
+                isTablet = isTablet,
+            ) {
+                SettingsGroup(isTablet = isTablet) {
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_account),
+                        description = stringResource(Res.string.compose_settings_root_account_description),
+                        icon = Icons.Rounded.AccountCircle,
+                        isTablet = isTablet,
+                        onClick = onAccountClick,
+                    )
+                    if (onWatchPartyClick != null) {
                         SettingsGroupDivider(isTablet = isTablet)
-                        SettingsPageRow(
-                            page = SettingsPage.Layout,
-                            description = Res.string.compose_settings_root_layout_description,
+                        SettingsNavigationRow(
+                            title = stringResource(Res.string.party_title),
+                            description = stringResource(Res.string.party_settings_description),
+                            icon = Icons.Rounded.Groups,
                             isTablet = isTablet,
-                            onPageClick = onPageClick,
+                            onClick = onWatchPartyClick,
                         )
                     }
-                    SettingsCategory.Watch -> {
-                        SettingsPageRow(
-                            page = SettingsPage.ContentDiscovery,
-                            description = Res.string.compose_settings_root_content_discovery_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_tracking),
+                        description = stringResource(Res.string.compose_settings_root_tracking_description),
+                        icon = Icons.Default.Sync,
+                        isTablet = isTablet,
+                        onClick = onTrackingClick,
+                    )
+                }
+            }
+        }
+    }
+    if (showEnhancedSection) {
+        item {
+            remember {
+                NuvioEnhancedSettingsRepository.ensureLoaded()
+            }
+            SettingsSection(
+                title = stringResource(Res.string.settings_nuvio_enhanced_section),
+                isTablet = isTablet,
+            ) {
+                SettingsGroup(isTablet = isTablet) {
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.settings_nuvio_enhanced_title),
+                        description = stringResource(Res.string.settings_nuvio_enhanced_description),
+                        icon = Icons.Rounded.AutoAwesome,
+                        isTablet = isTablet,
+                        onClick = onNuvioEnhancedClick,
+                    )
+                }
+            }
+        }
+    }
+    if (showGeneralSection) {
+        item {
+            SettingsSection(
+                title = stringResource(Res.string.compose_settings_root_general_section),
+                isTablet = isTablet,
+            ) {
+                SettingsGroup(isTablet = isTablet) {
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_appearance),
+                        description = stringResource(Res.string.compose_settings_root_appearance_description),
+                        icon = Icons.Rounded.Palette,
+                        isTablet = isTablet,
+                        onClick = onAppearanceClick,
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_content_discovery),
+                        description = stringResource(Res.string.compose_settings_root_content_discovery_description),
+                        icon = Icons.Rounded.Extension,
+                        isTablet = isTablet,
+                        onClick = onContentDiscoveryClick,
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_playback),
+                        description = stringResource(Res.string.settings_playback_subtitle),
+                        icon = Icons.Rounded.PlayArrow,
+                        isTablet = isTablet,
+                        onClick = onPlaybackClick,
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_root_downloads_title),
+                        description = stringResource(Res.string.compose_settings_root_downloads_description),
+                        icon = Icons.Rounded.Download,
+                        isTablet = isTablet,
+                        onClick = onDownloadsClick,
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_integrations),
+                        description = stringResource(Res.string.compose_settings_root_integrations_description),
+                        icon = Icons.Rounded.Link,
+                        isTablet = isTablet,
+                        onClick = onIntegrationsClick,
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_notifications),
+                        description = stringResource(Res.string.compose_settings_root_notifications_description),
+                        icon = Icons.Rounded.Notifications,
+                        isTablet = isTablet,
+                        onClick = onNotificationsClick,
+                    )
+                }
+            }
+        }
+    }
+    if (showAboutSection) {
+        item {
+            val uriHandler = LocalUriHandler.current
+            SettingsSection(
+                title = stringResource(Res.string.compose_settings_root_about_section),
+                isTablet = isTablet,
+            ) {
+                SettingsGroup(isTablet = isTablet) {
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_whats_new),
+                        description = stringResource(Res.string.whats_new_root_description),
+                        icon = Icons.Rounded.NewReleases,
+                        isTablet = isTablet,
+                        onClick = onWhatsNewClick,
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_privacy_policy),
+                        description = stringResource(Res.string.compose_settings_root_privacy_policy_description),
+                        icon = Icons.Rounded.Policy,
+                        isTablet = isTablet,
+                        onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) },
+                    )
+                    SettingsGroupDivider(isTablet = isTablet)
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_licenses_attributions),
+                        description = stringResource(Res.string.about_licenses_attributions_subtitle),
+                        icon = Icons.Rounded.Info,
+                        isTablet = isTablet,
+                        onClick = onLicensesAttributionsClick,
+                    )
+                    if (onTestUpdateBannerClick != null) {
                         SettingsGroupDivider(isTablet = isTablet)
-                        SettingsPageRow(
-                            page = SettingsPage.Playback,
-                            description = Res.string.settings_playback_subtitle,
+                        SettingsNavigationRow(
+                            title = stringResource(Res.string.updates_debug_test_title),
+                            description = stringResource(Res.string.updates_debug_test_description),
+                            icon = Icons.Rounded.BugReport,
                             isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                        SettingsGroupDivider(isTablet = isTablet)
-                        SettingsPageRow(
-                            page = SettingsPage.Downloads,
-                            description = Res.string.compose_settings_root_downloads_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                    }
-                    SettingsCategory.Services -> {
-                        SettingsPageRow(
-                            page = SettingsPage.Integrations,
-                            description = Res.string.compose_settings_root_integrations_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                        SettingsGroupDivider(isTablet = isTablet)
-                        SettingsPageRow(
-                            page = SettingsPage.TraktAuthentication,
-                            description = Res.string.compose_settings_root_tracking_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                    }
-                    SettingsCategory.System -> {
-                        SettingsPageRow(
-                            page = SettingsPage.Notifications,
-                            description = Res.string.compose_settings_root_notifications_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                        SettingsGroupDivider(isTablet = isTablet)
-                        SettingsPageRow(
-                            page = SettingsPage.Advanced,
-                            description = Res.string.compose_settings_root_advanced_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
-                        )
-                        SettingsGroupDivider(isTablet = isTablet)
-                        SettingsPageRow(
-                            page = SettingsPage.About,
-                            description = Res.string.compose_settings_root_about_description,
-                            isTablet = isTablet,
-                            onPageClick = onPageClick,
+                            onClick = onTestUpdateBannerClick,
                         )
                     }
                 }
             }
         }
     }
-    settingsFooterContent(isTablet = isTablet)
-}
-
-@Composable
-private fun SettingsPageRow(
-    page: SettingsPage,
-    description: StringResource,
-    isTablet: Boolean,
-    onPageClick: (SettingsPage) -> Unit,
-) {
-    SettingsNavigationRow(
-        title = stringResource(page.titleRes),
-        description = stringResource(description),
-        icon = page.icon,
-        isTablet = isTablet,
-        onClick = { onPageClick(page) },
-    )
+    if (showAdvancedSection) {
+        item {
+            SettingsSection(
+                title = stringResource(Res.string.compose_settings_root_advanced_section),
+                isTablet = isTablet,
+            ) {
+                SettingsGroup(isTablet = isTablet) {
+                    SettingsNavigationRow(
+                        title = stringResource(Res.string.compose_settings_page_advanced),
+                        description = stringResource(Res.string.compose_settings_root_advanced_description),
+                        icon = Icons.Rounded.Tune,
+                        isTablet = isTablet,
+                        onClick = onAdvancedClick,
+                    )
+                }
+            }
+        }
+    }
+    item {
+        BuyMeACoffeeSupportCard(
+            modifier = Modifier.padding(horizontal = 20.dp),
+        )
+    }
+    item {
+        androidx.compose.foundation.layout.Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = if (isTablet) 24.dp else 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "Nuvio Enhanced",
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                ),
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+            )
+            androidx.compose.foundation.layout.Spacer(
+                modifier = Modifier.height(2.dp),
+            )
+            Text(
+                text = "by RAJA JI",
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            androidx.compose.foundation.layout.Spacer(
+                modifier = Modifier.height(4.dp),
+            )
+            Text(
+                text = stringResource(
+                    Res.string.compose_about_version_format,
+                    AppVersionConfig.VERSION_NAME,
+                    AppVersionConfig.VERSION_CODE.toString(),
+                ),
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
 }
 
 @Composable

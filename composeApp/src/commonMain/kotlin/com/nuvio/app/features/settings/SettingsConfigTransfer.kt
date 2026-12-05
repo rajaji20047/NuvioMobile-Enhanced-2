@@ -74,9 +74,6 @@ import com.nuvio.app.features.streams.StreamBadgeSettingsRepository
 import com.nuvio.app.features.streams.StreamBadgeSettingsStorage
 import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 import com.nuvio.app.features.tmdb.TmdbSettingsStorage
-import com.nuvio.app.features.updater.AppUpdaterPlatform
-import com.nuvio.app.features.updater.UpdateChannel
-import com.nuvio.app.features.updater.UpdatePreferences
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesRepository
 import com.nuvio.app.features.watchprogress.ContinueWatchingPreferencesStorage
 import kotlinx.coroutines.CancellationException
@@ -472,9 +469,6 @@ internal object SettingsConfigTransfer {
         if (DnsSettingsRepository.isSupported) {
             put("dns_provider", DnsSettingsRepository.provider.value.storageId)
         }
-        if (AppUpdaterPlatform.isSupported) {
-            put("update_channel", UpdatePreferences.shared.channel.value.storedValue)
-        }
     }
 
     private fun importGeneralSettings(payload: JsonObject) {
@@ -494,9 +488,6 @@ internal object SettingsConfigTransfer {
         payload.boolean("search_history_enabled")?.let(SearchHistoryRepository::setEnabled)
         if (DnsSettingsRepository.isSupported) {
             payload.string("dns_provider")?.let { DnsSettingsRepository.setProvider(DnsProvider.fromStorage(it)) }
-        }
-        if (AppUpdaterPlatform.isSupported) {
-            UpdateChannel.fromStoredValue(payload.string("update_channel"))?.let(UpdatePreferences.shared::setChannel)
         }
     }
 
@@ -733,10 +724,6 @@ internal object SettingsConfigTransfer {
         PlayerSettingsStorage.loadHoldToSpeedEnabled()?.let { put("hold_to_speed_enabled", encodeSyncBoolean(it)) }
         PlayerSettingsStorage.loadHoldToSpeedValue()?.let { put("hold_to_speed_value", encodeSyncFloat(it)) }
         PlayerSettingsStorage.loadSkipBackwardSeconds()?.let { put("skip_backward_seconds", encodeSyncInt(it)) }
-        PlayerSettingsStorage.loadSkipIntroOffsetSeconds()?.let { put("skip_intro_offset_seconds", encodeSyncInt(it)) }
-        PlayerSettingsStorage.loadToolbarLayout()?.let { put("player_toolbar_layout", encodeSyncString(it)) }
-        PlayerSettingsStorage.loadLegacyBottomButtons()?.let { put("legacy_player_bottom_buttons", encodeSyncString(it)) }
-        PlayerSettingsStorage.loadLegacyTopButtons()?.let { put("legacy_player_top_buttons", encodeSyncString(it)) }
         PlayerSettingsStorage.loadSkipForwardSeconds()?.let { put("skip_forward_seconds", encodeSyncInt(it)) }
         PlayerSettingsStorage.loadTouchGesturesEnabled()?.let { put("touch_gestures_enabled", encodeSyncBoolean(it)) }
         PlayerSettingsStorage.loadSwipeToSeekEnabled()?.let { put("swipe_to_seek_enabled", encodeSyncBoolean(it)) }
@@ -765,8 +752,6 @@ internal object SettingsConfigTransfer {
         PlayerSettingsStorage.loadMapDV7ToHevc()?.let { put("map_d_v7_to_hevc", encodeSyncBoolean(it)) }
         PlayerSettingsStorage.loadTunnelingEnabled()?.let { put("tunneling_enabled", encodeSyncBoolean(it)) }
         PlayerSettingsStorage.loadAndroidAudioPassthroughEnabled()?.let { put("android_audio_passthrough_enabled", encodeSyncBoolean(it)) }
-        PlayerSettingsStorage.loadNightModeButtonEnabled()?.let { put("night_mode_button_enabled", encodeSyncBoolean(it)) }
-        PlayerSettingsStorage.loadNightModeEnabled()?.let { put("night_mode_enabled", encodeSyncBoolean(it)) }
         PlayerSettingsStorage.loadExoNativeMemoryEnabled()?.let { put("exo_native_memory_enabled", encodeSyncBoolean(it)) }
         PlayerSettingsStorage.loadCustomPlaybackBuffersEnabled()?.let { put("custom_playback_buffers_enabled", encodeSyncBoolean(it)) }
         PlayerSettingsStorage.loadVodDiskCacheEnabled()?.let { put("vod_disk_cache_enabled", encodeSyncBoolean(it)) }
@@ -872,10 +857,6 @@ internal object SettingsConfigTransfer {
         payload.decodeSyncBoolean("hold_to_speed_enabled")?.let { PlayerSettingsStorage.saveHoldToSpeedEnabled(it) }
         payload.decodeSyncFloat("hold_to_speed_value")?.let { PlayerSettingsStorage.saveHoldToSpeedValue(it) }
         payload.decodeSyncInt("skip_backward_seconds")?.let { PlayerSettingsStorage.saveSkipBackwardSeconds(it) }
-        payload.decodeSyncInt("skip_intro_offset_seconds")?.let { PlayerSettingsStorage.saveSkipIntroOffsetSeconds(it) }
-        payload.decodeSyncString("player_toolbar_layout")?.let { PlayerSettingsStorage.saveToolbarLayout(it) }
-        payload.decodeSyncString("legacy_player_bottom_buttons")?.let { PlayerSettingsStorage.saveLegacyBottomButtons(it) }
-        payload.decodeSyncString("legacy_player_top_buttons")?.let { PlayerSettingsStorage.saveLegacyTopButtons(it) }
         payload.decodeSyncInt("skip_forward_seconds")?.let { PlayerSettingsStorage.saveSkipForwardSeconds(it) }
         payload.decodeSyncBoolean("touch_gestures_enabled")?.let { PlayerSettingsStorage.saveTouchGesturesEnabled(it) }
         payload.decodeSyncBoolean("swipe_to_seek_enabled")?.let { PlayerSettingsStorage.saveSwipeToSeekEnabled(it) }
@@ -904,8 +885,6 @@ internal object SettingsConfigTransfer {
         payload.decodeSyncBoolean("map_d_v7_to_hevc")?.let { PlayerSettingsStorage.saveMapDV7ToHevc(it) }
         payload.decodeSyncBoolean("tunneling_enabled")?.let { PlayerSettingsStorage.saveTunnelingEnabled(it) }
         payload.decodeSyncBoolean("android_audio_passthrough_enabled")?.let { PlayerSettingsStorage.saveAndroidAudioPassthroughEnabled(it) }
-        payload.decodeSyncBoolean("night_mode_button_enabled")?.let { PlayerSettingsStorage.saveNightModeButtonEnabled(it) }
-        payload.decodeSyncBoolean("night_mode_enabled")?.let { PlayerSettingsStorage.saveNightModeEnabled(it) }
         payload.decodeSyncBoolean("exo_native_memory_enabled")?.let { PlayerSettingsStorage.saveExoNativeMemoryEnabled(it) }
         payload.decodeSyncBoolean("custom_playback_buffers_enabled")?.let { PlayerSettingsStorage.saveCustomPlaybackBuffersEnabled(it) }
         payload.decodeSyncBoolean("vod_disk_cache_enabled")?.let { PlayerSettingsStorage.saveVodDiskCacheEnabled(it) }
@@ -1079,7 +1058,6 @@ internal object SettingsConfigTransfer {
         TmdbSettingsStorage.loadUseSeasonPosters()?.let { put("use_season_posters", encodeSyncBoolean(it)) }
         TmdbSettingsStorage.loadUseMoreLikeThis()?.let { put("use_more_like_this", encodeSyncBoolean(it)) }
         TmdbSettingsStorage.loadUseCollections()?.let { put("use_collections", encodeSyncBoolean(it)) }
-        TmdbSettingsStorage.loadTitleLanguage()?.let { put("title_language", encodeSyncString(it)) }
     }
 
     private fun importTmdbSettings(payload: JsonObject) {
@@ -1098,7 +1076,6 @@ internal object SettingsConfigTransfer {
         payload.decodeSyncBoolean("use_season_posters")?.let { TmdbSettingsStorage.saveUseSeasonPosters(it) }
         payload.decodeSyncBoolean("use_more_like_this")?.let { TmdbSettingsStorage.saveUseMoreLikeThis(it) }
         payload.decodeSyncBoolean("use_collections")?.let { TmdbSettingsStorage.saveUseCollections(it) }
-        payload.decodeSyncString("title_language")?.let { TmdbSettingsStorage.saveTitleLanguage(it) }
     }
 
     private fun exportMdbListSettings(includeCredentials: Boolean): JsonObject = buildJsonObject {

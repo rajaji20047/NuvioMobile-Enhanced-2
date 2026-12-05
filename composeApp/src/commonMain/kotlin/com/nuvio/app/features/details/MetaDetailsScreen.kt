@@ -32,9 +32,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import com.nuvio.app.features.ratings.UserRatingSheet
 import com.nuvio.app.features.ratings.UserRatingSheetRequest
@@ -88,11 +87,9 @@ import com.nuvio.app.core.build.AppFeaturePolicy
 import com.nuvio.app.core.build.TrailerPlaybackMode
 import com.nuvio.app.core.network.NetworkCondition
 import com.nuvio.app.core.network.NetworkStatusRepository
-import com.nuvio.app.core.i18n.localizedEpisodeTitle
 import com.nuvio.app.core.i18n.localizedSeasonEpisodeCode
 import androidx.compose.ui.graphics.SolidColor
 import com.nuvio.app.core.ui.ArtworkBackdrop
-import com.nuvio.app.core.ui.LocalOnBackdrop
 import com.nuvio.app.core.ui.NuvioBackButton
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.verticalBarWidth
@@ -107,23 +104,23 @@ import com.nuvio.app.core.ui.TrackingListPickerDialog
 import com.nuvio.app.core.ui.nuvioSafeBottomPadding
 import com.nuvio.app.core.ui.rememberArtworkBackdrop
 import com.nuvio.app.core.ui.rememberHeroStretchState
+import androidx.compose.material.icons.rounded.Download
 import com.kyant.backdrop.Backdrop
 import com.nuvio.app.core.ui.glass.LocalLiquidGlassBackdrop
 import com.nuvio.app.core.ui.glass.nuvioBackdropSource
 import com.nuvio.app.core.ui.glass.rememberNuvioBackdrop
-import com.nuvio.app.features.details.components.BatchDownloadDialog
-import com.nuvio.app.features.details.components.isEpisodeWatchedForNavigator
+import com.nuvio.app.features.downloads.DownloadItem
 import com.nuvio.app.features.downloads.DownloadsSettingsRepository
-import com.nuvio.app.features.downloads.BatchQueueResult
-import com.nuvio.app.features.downloads.BatchDownloadCoordinator
+import com.nuvio.app.features.settings.NuvioEnhancedSettingsRepository
 import com.nuvio.app.features.details.components.DetailActions
+import com.nuvio.app.features.details.components.DetailSecondaryAction
+import nuvio.composeapp.generated.resources.streams_download_file
 import com.nuvio.app.features.details.components.CommentDetailSheet
 import com.nuvio.app.features.details.components.DetailAdditionalInfoSection
 import com.nuvio.app.features.details.components.DetailCastSection
 import com.nuvio.app.features.details.components.DetailCommentsSection
 import com.nuvio.app.features.details.components.DetailEpisodeRatingMap
 import com.nuvio.app.features.details.components.hasEpisodeRatingMap
-import com.nuvio.app.features.details.components.CinematicHeaderBackdrop
 import com.nuvio.app.features.details.components.DetailFloatingHeader
 import com.nuvio.app.features.details.components.DetailHero
 import com.nuvio.app.features.details.components.DetailMetaInfo
@@ -132,13 +129,11 @@ import com.nuvio.app.features.details.components.DetailProductionSection
 import com.nuvio.app.features.details.components.DetailSeriesContent
 import com.nuvio.app.features.details.components.EpisodeNavigatorState
 import com.nuvio.app.features.details.components.detailEpisodeListItems
-import com.nuvio.app.features.details.components.rememberEpisodeNavigatorState
 import com.nuvio.app.features.details.components.rememberEpisodeDownloadLookup
-import com.nuvio.app.features.downloads.DownloadItem
+import com.nuvio.app.features.details.components.rememberEpisodeNavigatorState
 import com.nuvio.app.features.details.components.DetailTrailersSection
 import com.nuvio.app.features.details.components.EpisodeWatchedActionSheet
 import com.nuvio.app.features.details.components.SeasonWatchedActionSheet
-import com.nuvio.app.features.details.components.TabletArtworkBackdropAlignment
 import com.nuvio.app.features.details.components.TabletDetailBackdrop
 import com.nuvio.app.features.details.components.TabletDetailHero
 import com.nuvio.app.features.details.components.TabletDetailHeroActions
@@ -206,6 +201,7 @@ fun MetaDetailsScreen(
     onBack: () -> Unit,
     onPlay: ((type: String, videoId: String, parentMetaId: String, parentMetaType: String, title: String, logo: String?, poster: String?, background: String?, seasonNumber: Int?, episodeNumber: Int?, episodeTitle: String?, episodeThumbnail: String?, pauseDescription: String?, resumePositionMs: Long?) -> Unit)? = null,
     onPlayManually: ((type: String, videoId: String, parentMetaId: String, parentMetaType: String, title: String, logo: String?, poster: String?, background: String?, seasonNumber: Int?, episodeNumber: Int?, episodeTitle: String?, episodeThumbnail: String?, pauseDescription: String?, resumePositionMs: Long?) -> Unit)? = null,
+    onDownload: ((type: String, videoId: String, parentMetaId: String, parentMetaType: String, title: String, logo: String?, poster: String?, background: String?, seasonNumber: Int?, episodeNumber: Int?, episodeTitle: String?, episodeThumbnail: String?, pauseDescription: String?, resumePositionMs: Long?) -> Unit)? = null,
     onPlayExternally: ((type: String, videoId: String, parentMetaId: String, parentMetaType: String, title: String, logo: String?, poster: String?, background: String?, seasonNumber: Int?, episodeNumber: Int?, episodeTitle: String?, episodeThumbnail: String?, pauseDescription: String?, resumePositionMs: Long?) -> Unit)? = null,
     onPlayFromStart: ((type: String, videoId: String, parentMetaId: String, parentMetaType: String, title: String, logo: String?, poster: String?, background: String?, seasonNumber: Int?, episodeNumber: Int?, episodeTitle: String?, episodeThumbnail: String?, pauseDescription: String?, resumePositionMs: Long?) -> Unit)? = null,
     onOpenMeta: ((MetaPreview) -> Unit)? = null,
@@ -235,6 +231,10 @@ fun MetaDetailsScreen(
     val metaScreenSettingsUiState by remember {
         MetaScreenSettingsRepository.ensureLoaded()
         MetaScreenSettingsRepository.uiState
+    }.collectAsStateWithLifecycle()
+    val enhancedSettingsUiState by remember {
+        NuvioEnhancedSettingsRepository.ensureLoaded()
+        NuvioEnhancedSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
     val mdbListSettings by remember {
         MdbListSettingsRepository.ensureLoaded()
@@ -663,9 +663,9 @@ fun MetaDetailsScreen(
                         meta.seriesPrimaryAction(
                             entries = watchProgressUiState.entries,
                             watchedItems = watchedUiState.items,
-                            watchedKeys = watchedUiState.watchedKeys,
                             todayIsoDate = todayIsoDate,
                             preferFurthestEpisode = cwPrefs.upNextFromFurthestEpisode,
+                            watchedKeys = watchedUiState.watchedKeys,
                             allowRewatch = true,
                         )
                     }
@@ -939,24 +939,50 @@ fun MetaDetailsScreen(
                 val onPlayExternallyClick: (() -> Unit)? = onPlayExternally
                     ?.let { handler -> { runPlayAction(handler, activeResumePositionMs) } }
 
-                val episodeNavigator = rememberEpisodeNavigatorState(meta.id)
-                val episodeDownloadFor = rememberEpisodeDownloadLookup(meta.id)
                 val showDownloadButton by remember {
                     DownloadsSettingsRepository.ensureLoaded()
                     DownloadsSettingsRepository.showDownloadButton
                 }.collectAsStateWithLifecycle()
-                val onDownloadClick: (() -> Unit)? = if (showDownloadButton) {
+                val downloadHandler = onDownload
+                val isDownloadActionEnabled = showDownloadButton || metaScreenSettingsUiState.showDownloadAction
+                val onDownloadClick: (() -> Unit)? = if (isDownloadActionEnabled && downloadHandler != null) {
                     {
                         stopHeroTrailerForNavigation()
-                        val targetSeason = episodeNavigator.selectedSeason
-                            ?: seriesAction?.seasonNumber
-                            ?: initialSeasonNumber
-                            ?: meta.videos.mapNotNull { it.season }.firstOrNull { it > 0 }
-                            ?: 1
-                        BatchDownloadCoordinator.openPlan(
-                            meta = meta,
-                            season = targetSeason,
-                        )
+                        if ((meta.type == "series" || hasEpisodes) && seriesAction != null) {
+                            downloadHandler(
+                                meta.type,
+                                seriesStreamVideoId ?: seriesAction.videoId,
+                                meta.id,
+                                meta.type,
+                                meta.name,
+                                meta.logo,
+                                meta.poster,
+                                meta.background,
+                                seriesAction.seasonNumber,
+                                seriesAction.episodeNumber,
+                                seriesAction.episodeTitle,
+                                seriesAction.episodeThumbnail,
+                                seriesPauseDescription,
+                                null,
+                            )
+                        } else {
+                            downloadHandler(
+                                meta.type,
+                                meta.id,
+                                meta.id,
+                                meta.type,
+                                meta.name,
+                                meta.logo,
+                                meta.poster,
+                                meta.background,
+                                null,
+                                null,
+                                null,
+                                null,
+                                meta.description,
+                                null,
+                            )
+                        }
                     }
                 } else {
                     null
@@ -964,7 +990,7 @@ fun MetaDetailsScreen(
                 val manualPlayHandler = onPlayManually
                 val showManualPlayOption = manualPlayHandler != null && StreamAutoPlayPolicy.isEffectivelyEnabled(playerSettingsUiState)
                 val onPrimaryPlayLongClick: (() -> Unit)? = manualPlayHandler
-                    ?.takeIf { !shufflePoolEmpty && showManualPlayOption && playbackAvailability.canStream(meta.type, primaryVideoId) }
+                    ?.takeIf { !shufflePoolEmpty && showManualPlayOption && playbackAvailability.canStream(meta.type, primaryVideoId, meta.id) }
                     ?.let { manualPlay ->
                         {
                             stopHeroTrailerForNavigation()
@@ -1098,6 +1124,8 @@ fun MetaDetailsScreen(
                     )
                 }
                 val listState = rememberLazyListState()
+                val episodeNavigator = rememberEpisodeNavigatorState(meta.id)
+                val episodeDownloadFor = rememberEpisodeDownloadLookup(meta.id)
                 val heroStretchState = rememberHeroStretchState(listState)
                 val density = LocalDensity.current
                 val safeAreaTopPx = with(density) {
@@ -1137,7 +1165,6 @@ fun MetaDetailsScreen(
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val colorScheme = MaterialTheme.colorScheme
                     val useTabletLayout = minOf(maxWidth, maxHeight) >= 600.dp
-                    val screenHeight = maxHeight
                     val isTablet = useTabletLayout || maxWidth >= 720.dp
                     val tabletViewportHeight = maxHeight
                     val isTabletLandscape = maxWidth > maxHeight
@@ -1348,8 +1375,6 @@ fun MetaDetailsScreen(
                                         showManualPlayOption = showManualPlayOption,
                                         preferredEpisodeSeasonNumber = initialSeasonNumber ?: seriesAction?.seasonNumber,
                                         preferredEpisodeNumber = initialEpisodeNumber ?: seriesAction?.episodeNumber,
-                                        selectedSeason = episodeNavigator.selectedSeason,
-                                        onSeasonSelected = episodeNavigator::selectSeason,
                                         hasProductionSection = hasProductionSection,
                                         hasTrailersSection = hasTrailersSection,
                                         hasEpisodes = hasEpisodes,
@@ -1413,12 +1438,15 @@ fun MetaDetailsScreen(
                                         animatedVisibilityScope = animatedVisibilityScope,
                                         episodeNavigator = episodeNavigator,
                                         episodeDownloadFor = episodeDownloadFor,
+                                        selectedSeason = episodeNavigator.selectedSeason,
+                                        onSeasonSelected = episodeNavigator::selectSeason,
                                         listState = listState,
                                         leadingItemCount = 1,
                                         stickyBackground = heroGradientColor ?: colorScheme.background,
                                     )
 
                                     if (
+                                        !enhancedSettingsUiState.nuvioReadEnabled &&
                                         metaScreenSettingsUiState.showRatingMap &&
                                         metaScreenSettingsUiState.episodeRatingsVisibility.showRatings &&
                                         hasEpisodes &&
@@ -1492,7 +1520,6 @@ fun MetaDetailsScreen(
                             isSaved = isSaved,
                             isHeroCollapsed = isHeroCollapsed,
                             backgroundColor = dominantBackdropColor.takeIf { dominantColorEnabled },
-                            headerBackground = null,
                             onBack = onBackFromDetails,
                             onToggleSaved = toggleSaved,
                             glassBackdrop = cinematicContentBackdrop.takeIf { cinematicGlassEnabled && it.isReady },
@@ -1544,7 +1571,9 @@ fun MetaDetailsScreen(
                             val episodeUserRating = rememberUserRating(episodeRatingTarget)
                             EpisodeWatchedActionSheet(
                                 episode = selectedEpisode,
-                                seasonLabel = seasonLabel(selectedEpisode.season ?: 0),
+                                seasonLabel = selectedEpisode.season?.let {
+                                    stringResource(Res.string.episodes_season, it)
+                                } ?: stringResource(Res.string.episodes_specials),
                                 isEpisodeWatched = isSelectedEpisodeWatched,
                                 canMarkPreviousEpisodes = previousEpisodes.isNotEmpty(),
                                 arePreviousEpisodesWatched = arePreviousEpisodesWatched,
@@ -1571,7 +1600,7 @@ fun MetaDetailsScreen(
                                         areCurrentlyWatched = isSeasonWatched,
                                     )
                                 },
-                                showPlayManually = showManualPlayOption,
+                                showPlayManually = showManualPlayOption && playbackAvailability.canStream(meta.type, selectedEpisode.id, meta.id),
                                 onPlayManually = {
                                     onEpisodeManualPlayClick(selectedEpisode)
                                 },
@@ -1598,7 +1627,7 @@ fun MetaDetailsScreen(
                         }
 
                         selectedSeasonForActions?.let { selectedSeason ->
-                            val seasonLabel = seasonLabel(selectedSeason)
+                            val seasonLabel = selectedSeasonLabel(selectedSeason)
                             val seasonEpisodes = remember(meta, selectedSeason, todayIsoDate) {
                                 meta.releasedEpisodesForSeason(
                                     seasonNumber = selectedSeason,
@@ -1670,26 +1699,6 @@ fun MetaDetailsScreen(
                                     }
                                 } else {
                                     null
-                                },
-                            )
-                        }
-
-                        val activeBatchPlan by BatchDownloadCoordinator.activePlan.collectAsStateWithLifecycle()
-                        activeBatchPlan?.let { plan ->
-                            BatchDownloadDialog(
-                                plan = plan,
-                                isEpisodeWatched = { ep ->
-                                    meta.isEpisodeWatchedForNavigator(ep, progressByVideoId, watchedUiState.watchedKeys)
-                                },
-                                onDismissRequest = {
-                                    BatchDownloadCoordinator.closePlan()
-                                },
-                                onConfirm = {
-                                    val message = when (BatchDownloadCoordinator.queuePlan()) {
-                                        BatchQueueResult.Queued -> Res.string.downloads_enqueue_queued_multiple
-                                        BatchQueueResult.NothingToQueue -> Res.string.season_download_no_source_found
-                                    }
-                                    detailsScope.launch { NuvioToastController.show(getString(message)) }
                                 },
                             )
                         }
@@ -1890,7 +1899,9 @@ fun MetaDetailsScreen(
                     progressByVideoId = progressByVideoId,
                 )
             }
-            val seasonLabel = seasonLabel(selectedEpisode.season ?: 0)
+            val seasonLabel = selectedEpisode.season?.let {
+                stringResource(Res.string.episodes_season, it)
+            } ?: stringResource(Res.string.episodes_specials)
             val zoomEpisodeRatingTarget = remember(meta, selectedEpisode) {
                 meta.episodeUserRatingTarget(selectedEpisode)
             }
@@ -1986,7 +1997,7 @@ fun MetaDetailsScreen(
                     if (
                         onPlayManually != null &&
                         StreamAutoPlayPolicy.isEffectivelyEnabled(playerSettingsUiState) &&
-                        playbackAvailability.canStream(meta.type, selectedEpisode.id)
+                        playbackAvailability.canStream(meta.type, selectedEpisode.id, meta.id)
                     ) {
                         add(
                             PosterZoomOverlayAction(
@@ -2030,7 +2041,6 @@ fun MetaDetailsScreen(
                 },
             )
         }
-
     }
 }
 
@@ -2040,7 +2050,6 @@ private fun DetailHeaderOverlay(
     isSaved: Boolean,
     isHeroCollapsed: State<Boolean>,
     backgroundColor: Color?,
-    headerBackground: (@Composable () -> Unit)?,
     onBack: () -> Unit,
     onToggleSaved: () -> Unit,
     glassBackdrop: Backdrop? = null,
@@ -2076,7 +2085,6 @@ private fun DetailHeaderOverlay(
             isSaved = isSaved,
             progress = headerProgress,
             backgroundColor = backgroundColor,
-            background = headerBackground,
             onBack = onBack,
             onToggleSaved = onToggleSaved,
             modifier = Modifier.zIndex(2f),
@@ -2087,6 +2095,13 @@ private fun DetailHeaderOverlay(
 
 private const val RATING_SHEET_OPEN_DELAY_MS = 350L
 
+@Composable
+private fun selectedSeasonLabel(season: Int): String =
+    if (season == 0) {
+        stringResource(Res.string.episodes_specials)
+    } else {
+        stringResource(Res.string.episodes_season, season)
+    }
 
 private fun isEpisodeWatchedForActions(
     meta: MetaDetails,
@@ -2237,7 +2252,6 @@ private fun LazyListScope.configuredMetaSectionItems(
                     ),
                     isMdbListActive = isMdbListActive,
                     meta = meta,
-                    episodeDownloadFor = episodeDownloadFor,
                     isTablet = isTablet,
                     horizontalScrollPadding = contentHorizontalPadding,
                     playButtonLabel = playButtonLabel,
@@ -2283,14 +2297,15 @@ private fun LazyListScope.configuredMetaSectionItems(
                     onEpisodeClick = onEpisodeClick,
                     onEpisodeLongPress = onEpisodeLongPress,
                     onSeasonLongPress = onSeasonLongPress,
+                    episodeDownloadFor = episodeDownloadFor,
+                    selectedSeason = selectedSeason,
+                    onSeasonSelected = onSeasonSelected,
                     onOpenMeta = onOpenMeta,
                     onOpenMoreLikeThis = onOpenMoreLikeThis,
                     onCastClick = onCastClick,
                     onCompanyClick = onCompanyClick,
                     sharedTransitionScope = sharedTransitionScope,
                     animatedVisibilityScope = animatedVisibilityScope,
-                    selectedSeason = selectedSeason,
-                    onSeasonSelected = onSeasonSelected,
                 )
             }
         }
@@ -2427,7 +2442,6 @@ private fun ConfiguredMetaSections(
     settings: MetaScreenSettingsUiState,
     isMdbListActive: Boolean,
     meta: MetaDetails,
-    episodeDownloadFor: (MetaVideo) -> DownloadItem?,
     isTablet: Boolean,
     horizontalScrollPadding: Dp,
     playButtonLabel: String,
@@ -2473,14 +2487,15 @@ private fun ConfiguredMetaSections(
     onEpisodeClick: (MetaVideo) -> Unit,
     onEpisodeLongPress: (MetaVideo) -> Unit,
     onSeasonLongPress: (Int) -> Unit,
+    episodeDownloadFor: (MetaVideo) -> DownloadItem? = { null },
+    selectedSeason: Int?,
+    onSeasonSelected: (Int) -> Unit,
     onOpenMeta: ((MetaPreview) -> Unit)?,
     onOpenMoreLikeThis: ((MetaDetails) -> Unit)?,
     onCastClick: ((MetaPerson, String?) -> Unit)?,
     onCompanyClick: ((MetaCompany, String) -> Unit)?,
     sharedTransitionScope: SharedTransitionScope?,
     animatedVisibilityScope: AnimatedVisibilityScope?,
-    selectedSeason: Int?,
-    onSeasonSelected: (Int) -> Unit,
 ) {
     val enabledItems = settings.items.filter { it.enabled }
 
@@ -2529,7 +2544,19 @@ private fun ConfiguredMetaSections(
                     meta = meta,
                     showOverallRatings = settings.showOverallRatings,
                     isMdbListActive = isMdbListActive,
+                    showRatingMap = settings.showRatingMap,
                     horizontalScrollPadding = horizontalScrollPadding,
+                    episodeRatingsVisibility = settings.episodeRatingsVisibility,
+                    isEpisodeWatched = { episode ->
+                        isEpisodeWatchedForActions(
+                            meta = meta,
+                            episode = episode,
+                            watchedKeys = watchedKeys,
+                            progressByVideoId = progressByVideoId,
+                        )
+                    },
+                    onEpisodeClick = onEpisodeClick,
+                    onEpisodeLongPress = onEpisodeLongPress,
                 )
             }
             MetaScreenSectionKey.PRODUCTION -> {
