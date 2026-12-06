@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.NuvioTokens
@@ -81,12 +82,14 @@ internal fun BuyMeACoffeeSupportCard(
                 Text(
                     text = stringResource(Res.string.support_buymeacoffee_title),
                     style = MaterialTheme.typography.titleLarge,
+                    fontFamily = FontFamily.Serif,
                     color = tokens.colors.textPrimary,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
                     text = stringResource(Res.string.support_buymeacoffee_message),
                     style = MaterialTheme.typography.bodyMedium,
+                    fontFamily = FontFamily.Serif,
                     color = tokens.colors.textMuted,
                 )
                 Button(
@@ -99,7 +102,10 @@ internal fun BuyMeACoffeeSupportCard(
                 ) {
                     Icon(Icons.Rounded.Favorite, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(Res.string.support_buymeacoffee_button))
+                    Text(
+                        stringResource(Res.string.support_buymeacoffee_button),
+                        fontFamily = FontFamily.Serif,
+                    )
                 }
             }
         }
