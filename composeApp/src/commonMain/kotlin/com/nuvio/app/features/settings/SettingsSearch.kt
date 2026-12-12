@@ -1049,6 +1049,12 @@ internal fun settingsSearchEntries(
         description = stringResource(Res.string.settings_integrations_omdb_description),
         icon = Icons.Rounded.Link,
     )
+    addPage(
+        page = SettingsPage.WebDav,
+        key = "webdav",
+        title = stringResource(Res.string.compose_settings_page_webdav),
+        description = stringResource(Res.string.settings_integrations_webdav_description),
+    )
     if (UsenetRepository.isSupported) {
         addPage(
             page = SettingsPage.Usenet,

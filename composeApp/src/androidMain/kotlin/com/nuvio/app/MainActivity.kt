@@ -129,6 +129,8 @@ open class MainActivity : AppCompatActivity() {
         NuvioEnhancedSettingsStorage.initialize(applicationContext)
         AppIconPlatform.initialize(applicationContext)
         SentrySettingsStorage.initialize(applicationContext)
+        com.nuvio.app.features.plugins.PluginScrapingStorage.initialize(applicationContext)
+        com.nuvio.app.features.cloud.WebDavStorage.initialize(applicationContext)
         SentryInitializer.start(application)
         super.onCreate(savedInstanceState)
         ProfileBiometricAuth.initialize(this)

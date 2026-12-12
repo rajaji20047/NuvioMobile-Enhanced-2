@@ -1130,6 +1130,7 @@ private fun MobileSettingsScreen(
                     upNextFromFurthestEpisode = continueWatchingPreferencesUiState.upNextFromFurthestEpisode,
                     useEpisodeThumbnails = continueWatchingPreferencesUiState.useEpisodeThumbnails,
                     showUnairedNextUp = continueWatchingPreferencesUiState.showUnairedNextUp,
+                    showPremieresInCw = continueWatchingPreferencesUiState.showPremieresInCw,
                     blurNextUp = continueWatchingPreferencesUiState.blurNextUp,
                     showResumePromptOnLaunch = continueWatchingPreferencesUiState.showResumePromptOnLaunch,
                     sortMode = continueWatchingPreferencesUiState.sortMode,
@@ -1194,6 +1195,7 @@ private fun MobileSettingsScreen(
                     onLiveTvClick = { onPageChange(SettingsPage.LiveTv) },
                     onDiscordClick = { onPageChange(SettingsPage.DiscordRpc) },
                     onUsenetClick = { onPageChange(SettingsPage.Usenet) },
+                    onWebDavClick = { onPageChange(SettingsPage.WebDav) },
                 )
                 SettingsPage.Debrid -> debridSettingsContent(
                     isTablet = false,
@@ -1227,6 +1229,7 @@ private fun MobileSettingsScreen(
                 SettingsPage.DiscordRpc -> discordRpcSettingsContent(
                     isTablet = false,
                 )
+                SettingsPage.WebDav -> webDavSettingsContent(isTablet = false)
             }
         }
         }
@@ -1868,6 +1871,7 @@ private fun TabletSettingsScreen(
                         upNextFromFurthestEpisode = continueWatchingPreferencesUiState.upNextFromFurthestEpisode,
                         useEpisodeThumbnails = continueWatchingPreferencesUiState.useEpisodeThumbnails,
                         showUnairedNextUp = continueWatchingPreferencesUiState.showUnairedNextUp,
+                        showPremieresInCw = continueWatchingPreferencesUiState.showPremieresInCw,
                         blurNextUp = continueWatchingPreferencesUiState.blurNextUp,
                         showResumePromptOnLaunch = continueWatchingPreferencesUiState.showResumePromptOnLaunch,
                         sortMode = continueWatchingPreferencesUiState.sortMode,
@@ -1932,6 +1936,7 @@ private fun TabletSettingsScreen(
                         onLiveTvClick = { onPageChange(SettingsPage.LiveTv) },
                         onDiscordClick = { onPageChange(SettingsPage.DiscordRpc) },
                         onUsenetClick = { onPageChange(SettingsPage.Usenet) },
+                        onWebDavClick = { onPageChange(SettingsPage.WebDav) },
                     )
                     SettingsPage.Debrid -> debridSettingsContent(
                         isTablet = true,
@@ -1965,6 +1970,7 @@ private fun TabletSettingsScreen(
                     SettingsPage.DiscordRpc -> discordRpcSettingsContent(
                         isTablet = true,
                     )
+                    SettingsPage.WebDav -> webDavSettingsContent(isTablet = true)
                 }
             }
             }

@@ -4,10 +4,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
+import com.nuvio.app.core.ui.LocalFold
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
+import com.nuvio.app.core.ui.LocalVerticalBarWidth
 import com.nuvio.app.core.ui.NativeProfileSwitcherController
+import com.nuvio.app.features.autosync.AutoSyncPreferencesIos
 import com.nuvio.app.features.profiles.ProfileBiometricAuth
 import com.nuvio.app.navigation.AppRoute
+import com.nuvio.app.navigation.LibraryToolbarItem
+import com.nuvio.app.navigation.LocalLibraryToolbarItem
 import platform.UIKit.UIColor
 import platform.UIKit.UIViewController
 
@@ -61,20 +66,24 @@ fun ScreenViewController(
     useNativeTabBar: Boolean = false,
     useTabletFloatingTabBar: Boolean = false,
     verticalBar: VerticalBar,
-): UIViewController = nuvioComposeViewController(verticalBar) {
-    App(
-        initialRoute = route,
-        useNativeNavigation = true,
-        useNativeTabBar = useNativeTabBar,
-        useTabletFloatingTabBar = useTabletFloatingTabBar,
-        ownsAppRuntime = false,
-        bypassAppGate = true,
-        onNavigate = onNavigate,
-        onGoBack = onGoBack,
-        onReplace = onReplace,
-        onActivate = { tab -> onActivate(tab.name) },
-        appGateController = appGateController,
-    )
+    hinge: Hinge,
+    libraryToolbarItem: LibraryToolbarItem,
+): UIViewController = nuvioComposeViewController(verticalBar, hinge) {
+    CompositionLocalProvider(LocalLibraryToolbarItem provides libraryToolbarItem) {
+        App(
+            initialRoute = route,
+            useNativeNavigation = true,
+            useNativeTabBar = useNativeTabBar,
+            useTabletFloatingTabBar = useTabletFloatingTabBar,
+            ownsAppRuntime = false,
+            bypassAppGate = true,
+            onNavigate = onNavigate,
+            onGoBack = onGoBack,
+            onReplace = onReplace,
+            onActivate = { tab -> onActivate(tab.name) },
+            appGateController = appGateController,
+        )
+    }
 }
 
 @Suppress("unused")
@@ -111,13 +120,22 @@ fun AppGateViewController(
 
 private fun nuvioComposeViewController(
     verticalBar: VerticalBar = VerticalBar(),
+    hinge: Hinge = Hinge(),
     content: @androidx.compose.runtime.Composable () -> Unit,
-): UIViewController = ComposeUIViewController(
-    configure = { onFocusBehavior = OnFocusBehavior.DoNothing },
-    content = {
-        CompositionLocalProvider(LocalVerticalBarPadding provides verticalBar.padding, content)
-    },
-).apply {
-    ProfileBiometricAuth.initialize(this)
-    view.backgroundColor = nuvioBackgroundColor
+): UIViewController {
+    AutoSyncPreferencesIos.initialize()
+    return ComposeUIViewController(
+        configure = { onFocusBehavior = OnFocusBehavior.DoNothing },
+        content = {
+            CompositionLocalProvider(
+                LocalVerticalBarPadding provides verticalBar.padding,
+                LocalVerticalBarWidth provides verticalBar.width,
+                LocalFold provides hinge.fold,
+                content = content,
+            )
+        },
+    ).apply {
+        ProfileBiometricAuth.initialize(this)
+        view.backgroundColor = nuvioBackgroundColor
+    }
 }
