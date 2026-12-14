@@ -417,7 +417,7 @@ private fun ExoPlayerSurface(
     val audioAmplificationDb = remember { AtomicInteger(AUDIO_AMPLIFICATION_MIN_DB) }
     val centerMixLevelDb = remember { AtomicInteger(0) }
     // Starts at the saved level so the first audio of the session already has it.
-    val nightMode = remember { AtomicReference(playerSettings.nightMode) }
+    val nightMode = remember { AtomicReference(playerSettings.effectiveNightMode) }
     // The current player's FFmpeg audio renderer, for center mix changes during playback.
     val ffmpegAudioRenderer = remember { AtomicReference<FfmpegAudioRenderer?>(null) }
     val cueNormalizingOutputRef = remember(playerSourceKey) { AtomicReference<CueNormalizingTextOutput?>(null) }
@@ -538,6 +538,8 @@ private fun ExoPlayerSurface(
             )
         }
     }
+
+    var discSnapshotVersion by remember(playerSourceKey) { mutableStateOf(0) }
 
     LaunchedEffect(playerSourceKey) {
         InAppLogger.info(
@@ -905,6 +907,15 @@ private fun ExoPlayerSurface(
         )
         val requestedStartPositionMs = fallbackStartPositionMs
             ?: initialPositionMs?.takeIf { it > 0L }
+        val mediaMimeType = mediaItem.localConfiguration?.mimeType
+        if (bluraySession != null && mediaMimeType != MimeTypes.APPLICATION_M3U8 &&
+            mediaMimeType != MimeTypes.APPLICATION_MPD && mediaMimeType != MimeTypes.APPLICATION_SS
+        ) {
+            if (bluraySession.resolveBeforePlayback() != null) {
+                InAppLogger.info("ExoPlayer/Android", "Blu-ray source detected url=${InAppLogger.redactUrl(sourceUrl)}")
+                discSnapshotVersion += 1
+            }
+        }
         playbackDiagnostics.attempt += 1
         playbackDiagnostics.prepareStartedAtMs = SystemClock.elapsedRealtime()
         Log.i(
@@ -972,6 +983,25 @@ private fun ExoPlayerSurface(
         val selection = exoPlayer.captureSelectedTrack(C.TRACK_TYPE_AUDIO) ?: return
         pendingAudioTrackSelection.add(selection)
         Log.d(TAG, "$reason: preserving audio track index=${selection.index} id=${selection.id}")
+    }
+
+    fun playDiscTitle(startPositionMs: Long, reason: String) {
+        val mediaItem = exoPlayer.currentMediaItem ?: resolvedMediaItem
+        InAppLogger.info(
+            "ExoPlayer/Android",
+            "Blu-ray $reason title=${bluraySession?.activeIndex} startPositionMs=$startPositionMs",
+        )
+        exoPlayer.setPlaybackMediaItem(mediaItem, startPositionMs)
+        exoPlayer.prepare()
+        exoPlayer.playWhenReady = true
+        discSnapshotVersion += 1
+        dispatchExoPlayerSnapshot()
+    }
+
+    fun returnToDiscFeature(reason: String): Boolean {
+        val resumeMs = bluraySession?.returnToFeature() ?: return false
+        playDiscTitle(resumeMs, reason)
+        return true
     }
 
     val liveSettings by rememberAnimeToggles()
@@ -1072,30 +1102,66 @@ private fun ExoPlayerSurface(
                         error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
                         error.cause?.toString()?.contains("UnrecognizedInputFormatException") == true
 
-                if (isSourceError && !probeAttempted) {
-                    probeAttempted = true
-                    coroutineScope.launch {
-                        val probedMime = withContext(Dispatchers.IO) {
-                            probeMimeType(sourceUrl, sanitizedSourceHeaders)
+                fun handleSourceError() {
+                    if (isSourceError && !probeAttempted) {
+                        probeAttempted = true
+                        coroutineScope.launch {
+                            val probedMime = withContext(Dispatchers.IO) {
+                                probeMimeType(sourceUrl, sanitizedSourceHeaders)
+                            }
+                            if (probedMime != null) {
+                                Log.d(TAG, "Playback failed with source error. Probed MIME type: $probedMime. Retrying...")
+                                InAppLogger.warn(
+                                    "ExoPlayer/Android",
+                                    "Source error recovered by MIME probe mime=$probedMime url=${InAppLogger.redactUrl(sourceUrl)}",
+                                )
+                                resolvedMediaItem = resolvedMediaItem.buildUpon()
+                                    .setMimeType(probedMime)
+                                    .build()
+                                latestOnError.value(null)
+                                return@launch
+                            }
+                            reportPlayerError(error)
                         }
-                        if (probedMime != null) {
-                            Log.d(TAG, "Playback failed with source error. Probed MIME type: $probedMime. Retrying...")
+                        return
+                    }
+                    reportPlayerError(error)
+                }
+
+                if (bluraySession?.isExtraPlaying == true) {
+                    InAppLogger.warn(
+                        "ExoPlayer/Android",
+                        "Blu-ray extra failed code=${error.errorCodeName}; returning to the feature",
+                    )
+                    if (returnToDiscFeature("extra failed")) {
+                        latestOnError.value(null)
+                        return
+                    }
+                }
+
+                val discSession = bluraySession
+                val isContainerError = error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
+                    error.cause?.toString()?.contains("UnrecognizedInputFormatException") == true
+                if (discSession != null && discSession.canProbeAfterFailure && isContainerError && exoPlayer.duration == C.TIME_UNSET) {
+                    val resumeMs = exoPlayer.currentPosition.coerceAtLeast(0L)
+                    coroutineScope.launch {
+                        if (discSession.probeAfterFailure() != null) {
                             InAppLogger.warn(
                                 "ExoPlayer/Android",
-                                "Source error recovered by MIME probe mime=$probedMime url=${InAppLogger.redactUrl(sourceUrl)}",
+                                "Source error recovered by Blu-ray probe url=${InAppLogger.redactUrl(sourceUrl)}",
                             )
-                            resolvedMediaItem = resolvedMediaItem.buildUpon()
-                                .setMimeType(probedMime)
-                                .build()
                             latestOnError.value(null)
+                            playDiscTitle(resumeMs, "probe")
                             return@launch
                         }
-                        reportPlayerError(error)
+                        handleSourceError()
                     }
                     return
                 }
 
-                reportPlayerError(error)
+                handleSourceError()
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -1510,6 +1576,20 @@ private fun ExoPlayerSurface(
                         hdr = video?.hdrFormats().orEmpty(),
                         bitDepth = video?.exoBitDepth(),
                     )
+                }
+
+                override fun selectDiscTitle(index: Int) {
+                    val session = bluraySession ?: return
+                    val startMs = session.select(index, exoPlayer.currentPosition) ?: return
+                    playDiscTitle(startMs, "select")
+                }
+
+                override fun loadDiscTitleDetails() {
+                    val session = bluraySession ?: return
+                    if (!session.hasTitles) return
+                    coroutineScope.launch {
+                        session.loadLanguages { discSnapshotVersion += 1 }
+                    }
                 }
 
                 override fun getSubtitleTracks(): List<SubtitleTrack> {
@@ -2239,7 +2319,7 @@ private fun LibmpvPlayerSurface(
     LaunchedEffect(playerViewRef) {
         val view = playerViewRef ?: return@LaunchedEffect
         PlayerSettingsRepository.uiState
-            .map { it.nightMode }
+            .map { it.effectiveNightMode }
             .distinctUntilChanged()
             .collect { view.applyNightMode(it) }
     }

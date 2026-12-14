@@ -542,14 +542,6 @@ object PlayerSettingsRepository {
         mapDV7ToHevc = PlayerSettingsStorage.loadMapDV7ToHevc() ?: false
         tunnelingEnabled = PlayerSettingsStorage.loadTunnelingEnabled() ?: false
         androidAudioPassthroughEnabled = PlayerSettingsStorage.loadAndroidAudioPassthroughEnabled() ?: false
-        if (PlayerSettingsStorage.loadNightModeEnabled() != true || PlayerSettingsStorage.loadNightModeButtonEnabled() == false) {
-            if (nightMode != NightMode.OFF) {
-                nightMode = NightMode.OFF
-                PlayerSettingsStorage.saveNightMode(NightMode.OFF.settingValue)
-            }
-            PlayerSettingsStorage.saveNightModeEnabled(true)
-            PlayerSettingsStorage.saveNightModeButtonEnabled(true)
-        }
         exoNativeMemoryEnabled = PlayerSettingsStorage.loadExoNativeMemoryEnabled() ?: false
         customPlaybackBuffersEnabled = PlayerSettingsStorage.loadCustomPlaybackBuffersEnabled() ?: false
         vodDiskCacheEnabled = PlayerSettingsStorage.loadVodDiskCacheEnabled() ?: false

@@ -5,13 +5,17 @@ import androidx.compose.runtime.LaunchedEffect
 
 @Composable
 internal fun PlayerScreenRuntime.BindNightModeEffects() {
-    val nightMode = playerSettingsUiState.nightMode
+    val nightMode = playerSettingsUiState.effectiveNightMode
     LaunchedEffect(playerController, nightMode) {
         playerController?.setNightMode(nightMode)
     }
 }
 
 internal fun PlayerScreenRuntime.setNightMode(mode: NightMode) {
-    PlayerSettingsRepository.setNightMode(mode)
-    playerController?.setNightMode(mode)
+    if (mode == NightMode.OFF) {
+        PlayerSettingsRepository.setNightModeEnabled(false)
+    } else {
+        PlayerSettingsRepository.setNightMode(mode)
+        PlayerSettingsRepository.setNightModeEnabled(true)
+    }
 }

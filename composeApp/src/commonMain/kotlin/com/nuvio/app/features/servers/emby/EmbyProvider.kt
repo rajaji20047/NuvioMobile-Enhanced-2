@@ -1,6 +1,7 @@
 package com.nuvio.app.features.servers.emby
 
 import com.nuvio.app.core.network.createApiHttpClient
+import com.nuvio.app.features.servers.ServerTitleQuery
 import com.nuvio.app.features.servers.mediabrowser.Endpoint
 import com.nuvio.app.features.servers.mediabrowser.MediaBrowserProvider
 import com.nuvio.app.features.servers.mediabrowser.PublicInfo

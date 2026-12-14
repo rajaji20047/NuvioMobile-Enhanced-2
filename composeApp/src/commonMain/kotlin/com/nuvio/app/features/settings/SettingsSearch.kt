@@ -631,6 +631,7 @@ internal fun settingsSearchEntries(
         key = "catalogs",
         title = catalogsPage,
         description = stringResource(Res.string.settings_content_discovery_catalogs_description),
+        icon = SettingsPage.Catalogs.icon,
     )
     add(
         key = "collections",
@@ -977,6 +978,7 @@ internal fun settingsSearchEntries(
         description = stringResource(Res.string.settings_homescreen_follow_addons_order_description),
         pageLabel = catalogsPage,
         section = stringResource(Res.string.settings_homescreen_section_catalogs),
+        icon = SettingsPage.Catalogs.icon,
     )
 
     val detailAppearanceSection = stringResource(Res.string.settings_meta_section_appearance)
@@ -1074,6 +1076,7 @@ internal fun settingsSearchEntries(
         key = "webdav",
         title = stringResource(Res.string.compose_settings_page_webdav),
         description = stringResource(Res.string.settings_integrations_webdav_description),
+        icon = SettingsPage.WebDav.icon,
     )
     if (UsenetRepository.isSupported) {
         addPage(

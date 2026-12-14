@@ -583,7 +583,7 @@ actual fun PlatformPlayerSurface(
         bridge.applyIosVideoOutputSettings(playerSettings, interpolation = motionSmoothingActive)
     }
 
-    val nightMode = playerSettings.nightMode
+    val nightMode = playerSettings.effectiveNightMode
     LaunchedEffect(bridge, nightMode) {
         bridge.setNightMode(
             enabled = nightMode != NightMode.OFF,
