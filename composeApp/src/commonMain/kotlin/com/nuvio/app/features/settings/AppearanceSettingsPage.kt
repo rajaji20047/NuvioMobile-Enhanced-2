@@ -228,6 +228,8 @@ internal fun LazyListScope.appearanceSettingsContent(
                         onClick = { showNavBarStyleSheet = true },
                     )
                 }
+                SettingsGroupDivider(isTablet = isTablet)
+                AppFontSettingsRow(isTablet = isTablet)
             }
         }
 

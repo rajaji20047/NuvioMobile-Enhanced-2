@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.coroutines.runBlocking
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.downloads_enqueue_missing_url
+import nuvio.composeapp.generated.resources.downloads_enqueue_p2p_disabled
 import nuvio.composeapp.generated.resources.downloads_enqueue_replaced
 import nuvio.composeapp.generated.resources.downloads_enqueue_requires_wifi
 import nuvio.composeapp.generated.resources.downloads_enqueue_queued
@@ -110,6 +111,7 @@ data class DownloadItem(
     val sourceUrl: String,
     val sourceHeaders: Map<String, String> = emptyMap(),
     val sourceResponseHeaders: Map<String, String> = emptyMap(),
+    val torrentSource: DownloadTorrentSource? = null,
     val subtitleRequests: List<SubtitleAddonRequest> = emptyList(),
     val sourceSubtitles: List<StreamSubtitle> = emptyList(),
     val localFileUri: String? = null,
@@ -166,6 +168,14 @@ data class DownloadsUiState(
         get() = items.filter { it.status == DownloadStatus.Completed }
 }
 
+@Serializable
+data class DownloadTorrentSource(
+    val infoHash: String,
+    val fileIdx: Int? = null,
+    val filename: String? = null,
+    val trackers: List<String> = emptyList(),
+)
+
 enum class DownloadEnqueueResult {
     Started,
     Replaced,
@@ -174,7 +184,8 @@ enum class DownloadEnqueueResult {
     UnsupportedFormat,
     // Fork: returned when the user only allows Wi-Fi downloads and the
     // device is on mobile data (see DownloadsRepository enqueue gate).
-    RequiresWifi;
+    RequiresWifi,
+    P2pDisabled;
 
     val isSuccess: Boolean
         get() = this == Started || this == Replaced || this == Queued
@@ -187,6 +198,7 @@ enum class DownloadEnqueueResult {
             MissingUrl -> getString(Res.string.downloads_enqueue_missing_url)
             UnsupportedFormat -> getString(Res.string.downloads_enqueue_unsupported_format)
             RequiresWifi -> getString(Res.string.downloads_enqueue_requires_wifi)
+            P2pDisabled -> getString(Res.string.downloads_enqueue_p2p_disabled)
         }
     }
 }
