@@ -562,6 +562,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(isEpisode: Boolean) {
     // Live TV channel artwork is not a title logo; retain the program title text instead.
     val playerTitleLogo = if (isLiveTvPlayback) null else logo
     val showPlayerTitleLogo = playerSettingsUiState.showPlayerTitleLogo && !isLiveTvPlayback
+    val fold = LocalFold.current?.takeIf { !isInPip }
     LaunchedEffect(fold) {
         if (fold != null) {
             controlsVisible = true
