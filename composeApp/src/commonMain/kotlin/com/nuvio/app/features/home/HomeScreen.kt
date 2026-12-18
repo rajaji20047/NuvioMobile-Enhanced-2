@@ -80,6 +80,7 @@ import com.nuvio.app.core.ui.rememberHeroStretchState
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import com.nuvio.app.core.ui.withDuplicateSafeLazyKeys
 import com.nuvio.app.features.addons.AddonRepository
+import com.nuvio.app.features.addons.ManagedAddon
 import com.nuvio.app.features.addons.enabledAddons
 import com.nuvio.app.features.servers.ServerRepository
 import com.nuvio.app.features.addons.firstEnabledManifestError
@@ -2955,6 +2956,14 @@ internal fun ContinueWatchingClickAction.opensDetails(
     ContinueWatchingClickAction.DETAILS -> true
     ContinueWatchingClickAction.DETAILS_FOR_UPCOMING -> item.isUpcoming(nowEpochMs)
 }
+private data class HomeAddonSignals(
+    val metaProviderKey: List<String>,
+    val metaProviderReadinessKey: String,
+    val hasActiveAddons: Boolean,
+    val manifestsLoading: Boolean,
+    val manifestErrorMessage: String?,
+)
+
 private fun List<ManagedAddon>.toHomeAddonSignals(): HomeAddonSignals =
     HomeAddonSignals(
         metaProviderKey = mapNotNull { addon -> addon.manifest }

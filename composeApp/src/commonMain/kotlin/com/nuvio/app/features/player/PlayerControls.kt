@@ -511,12 +511,11 @@ internal fun PlayerControlsShell(
                             onInteraction()
                             onScrubFinished(it)
                         },
-                        seekPreview = seekPreview,
                         onTouchChange = { touched ->
                             barTouched = touched
                             onTimelineTouchChange(touched)
                         },
-                        chapters = chapters,
+                        chapters = playbackSnapshot.chapters,
                     )
                     PlayerControlActions(
                         playbackSnapshot = playbackSnapshot,

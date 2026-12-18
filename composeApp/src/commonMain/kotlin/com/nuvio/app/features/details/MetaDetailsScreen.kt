@@ -1450,8 +1450,6 @@ fun MetaDetailsScreen(
                                         animatedVisibilityScope = animatedVisibilityScope,
                                         episodeNavigator = episodeNavigator,
                                         episodeDownloadFor = episodeDownloadFor,
-                                        selectedSeason = episodeNavigator.selectedSeason,
-                                        onSeasonSelected = episodeNavigator::selectSeason,
                                         listState = listState,
                                         leadingItemCount = 1,
                                         stickyBackground = heroGradientColor ?: colorScheme.background,

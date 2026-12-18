@@ -2514,7 +2514,7 @@ internal fun MainAppContent(
 
             TrackingListPickerDialog(
                 visible = showLibraryListPicker,
-                preferredProviderId = librarySourceMode.providerId,
+                preferredProviderId = libraryUiState.sourceMode.providerId,
                 title = pickerTitle,
                 tabs = pickerTabs,
                 membership = pickerMembership,
