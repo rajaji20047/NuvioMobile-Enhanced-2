@@ -76,6 +76,9 @@ import com.nuvio.app.features.mdblist.MdbListMetadataService.PROVIDER_TMDB
 import com.nuvio.app.features.mdblist.MdbListMetadataService.PROVIDER_TOMATOES
 import com.nuvio.app.features.mdblist.MdbListMetadataService.PROVIDER_TRAKT
 import coil3.compose.AsyncImage
+import com.nuvio.app.features.mdblist.RottenTomatoesStatus
+import com.nuvio.app.features.mdblist.orderRatingsForDisplay
+import com.nuvio.app.features.mdblist.rottenTomatoesStatus
 import nuvio.composeapp.generated.resources.*
 import nuvio.composeapp.generated.resources.rating_audience_score
 import nuvio.composeapp.generated.resources.rating_imdb
@@ -108,6 +111,7 @@ fun DetailMetaInfo(
     isEpisodeWatched: ((MetaVideo) -> Boolean)? = null,
     onEpisodeClick: ((MetaVideo) -> Unit)? = null,
     onEpisodeLongPress: ((MetaVideo) -> Unit)? = null,
+    ratingOrder: List<String> = emptyList(),
 ) {
     val enhancedSettings by remember {
         NuvioEnhancedSettingsRepository.ensureLoaded()
@@ -191,6 +195,8 @@ fun DetailMetaInfo(
                 onEpisodeClick = onEpisodeClick,
                 onEpisodeLongPress = onEpisodeLongPress,
                 onRatingsClick = { showRatings = true },
+                horizontalScrollPadding = horizontalScrollPadding,
+                ratingOrder = ratingOrder,
             )
         } else {
             DetailStandardOverview(
@@ -198,6 +204,8 @@ fun DetailMetaInfo(
                 ratings = meta.externalRatings,
                 description = meta.description,
                 onRatingsClick = { showRatings = true },
+                horizontalScrollPadding = horizontalScrollPadding,
+                ratingOrder = ratingOrder,
             )
         }
 
@@ -227,6 +235,8 @@ private fun DetailPremiumOverviewCard(
     onEpisodeClick: ((MetaVideo) -> Unit)? = null,
     onEpisodeLongPress: ((MetaVideo) -> Unit)? = null,
     onRatingsClick: () -> Unit,
+    horizontalScrollPadding: Dp = 0.dp,
+    ratingOrder: List<String> = emptyList(),
 ) {
     var ratingMapExpanded by remember { mutableStateOf(false) }
     // On-demand map: show the arrow row only when the global Rating Map
@@ -275,7 +285,8 @@ private fun DetailPremiumOverviewCard(
             ) {
                 DetailRatingsRow(
                     ratings = ratings,
-                    horizontalScrollPadding = 0.dp,
+                    horizontalScrollPadding = horizontalScrollPadding,
+                    ratingOrder = ratingOrder,
                     onClick = onRatingsClick,
                 )
             }
@@ -396,6 +407,8 @@ private fun DetailStandardOverview(
     ratings: List<MetaExternalRating>,
     description: String?,
     onRatingsClick: () -> Unit,
+    horizontalScrollPadding: Dp = 0.dp,
+    ratingOrder: List<String> = emptyList(),
 ) {
     if (pills.isNotEmpty()) {
         FlowRow(
@@ -419,7 +432,8 @@ private fun DetailStandardOverview(
     ) {
         DetailRatingsRow(
             ratings = ratings,
-            horizontalScrollPadding = 0.dp,
+            horizontalScrollPadding = horizontalScrollPadding,
+            ratingOrder = ratingOrder,
             onClick = onRatingsClick,
         )
     }
@@ -461,20 +475,15 @@ private fun DetailStandardOverview(
 @Composable
 internal fun DetailRatingsRow(
     ratings: List<MetaExternalRating>,
-    horizontalScrollPadding: Dp,
-    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    horizontalScrollPadding: Dp = 0.dp,
+    ratingOrder: List<String> = emptyList(),
+    onClick: (() -> Unit)? = null,
 ) {
-    val orderedRatings = remember(ratings) {
-        val bySource = ratings.associateBy { it.source }
-        ratingVisuals.mapNotNull { visuals ->
-            bySource[visuals.source]?.let { rating -> visuals to rating }
-        }
-    }
-
-    if (orderedRatings.isEmpty()) return
-
-    Row(
-        modifier = Modifier
+    RatingsRow(
+        ratings = ratings,
+        order = ratingOrder,
+        modifier = modifier
             .nuvioHorizontalScrollBleed(horizontalScrollPadding)
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
@@ -488,38 +497,7 @@ internal fun DetailRatingsRow(
                     Modifier
                 },
             ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        orderedRatings.forEach { (visuals, rating) ->
-            val ratingTextStyle = MaterialTheme.typography.titleSmall.copy(
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.sp,
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (visuals.source == PROVIDER_IMDB && !AppFeaturePolicy.imdbRatingLogoEnabled) {
-                    ImdbRatingSourceLabel(
-                        storeTextStyle = ratingTextStyle,
-                        storeTextColor = visuals.valueColor,
-                    )
-                } else {
-                    Image(
-                        painter = painterResource(visuals.logo),
-                        contentDescription = visuals.displayName,
-                        modifier = Modifier.size(width = visuals.logoWidth, height = 16.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = visuals.format(rating.value),
-                    style = ratingTextStyle,
-                    color = visuals.valueColor,
-                )
-            }
-        }
-    }
+    )
 }
 
 @Composable
@@ -527,12 +505,16 @@ internal fun RatingsRow(
     ratings: List<MetaExternalRating>,
     modifier: Modifier = Modifier,
     maxItems: Int = Int.MAX_VALUE,
+    order: List<String> = emptyList(),
 ) {
-    val orderedRatings = remember(ratings, maxItems) {
-        val bySource = ratings.associateBy { it.source }
-        ratingVisuals.mapNotNull { visuals ->
-            bySource[visuals.source]?.let { rating -> visuals to rating }
-        }.take(maxItems)
+    val orderedRatings = remember(ratings, order, maxItems) {
+        orderRatingsForDisplay(
+            ratings = ratings,
+            order = order,
+            maxItems = maxItems,
+        ).mapNotNull { rating ->
+            ratingVisualsBySource[rating.source]?.let { visuals -> visuals to rating }
+        }
     }
 
     if (orderedRatings.isEmpty()) return
@@ -1007,7 +989,11 @@ private val ratingVisuals = listOf(
     ),
 )
 
-private fun formatOneDecimal(value: Double): String {
+private val ratingVisualsBySource by lazy {
+    ratingVisuals.associateBy { it.source }
+}
+
+internal fun formatOneDecimal(value: Double): String {
     val rounded = (value * 10.0).roundToInt()
     val whole = rounded / 10
     val decimal = (rounded % 10).absoluteValue

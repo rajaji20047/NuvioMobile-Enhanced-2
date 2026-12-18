@@ -24,8 +24,9 @@ import com.nuvio.app.features.p2p.P2pStreamingEngine
 import com.nuvio.app.features.p2p.P2pStreamingState
 import com.nuvio.app.features.player.skip.NextEpisodeInfo
 import com.nuvio.app.features.player.skip.PlayerNextEpisodeRules
-import com.nuvio.app.features.player.skip.SkipIntroRepository
 import com.nuvio.app.features.player.skip.SkipInterval
+import com.nuvio.app.features.player.skip.SkipIntroRepository
+import com.nuvio.app.features.player.skip.segmentCategory
 import com.nuvio.app.features.player.skip.shouldAutoSkip
 import com.nuvio.app.features.player.skip.internalSkipAction
 import com.nuvio.app.features.player.skip.intervalsAtSeekPositions
@@ -45,8 +46,11 @@ import com.nuvio.app.features.watching.application.WatchingState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.getString
+
+private const val SKIP_INTERVAL_RESOLVE_TIMEOUT_MS = 4_000L
 
 @Composable
 internal fun PlayerScreenRuntime.BindPlayerRuntimeEffects() {
@@ -515,7 +519,7 @@ private fun PlayerScreenRuntime.BindPlayerUiVisibilityEffects() {
             isEnded = playbackSnapshot.isEnded,
         )
         if (playbackSnapshot.isEnded) {
-            flushWatchProgress(TrackingScrobbleAction.STOP)
+            flushWatchProgress(TrackingScrobbleAction.STOP, completionPercent = 100f)
             previousIsPlaying = false
             pendingSeekScrobbleRestart = false
             return@LaunchedEffect
@@ -588,6 +592,9 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         playerSettingsUiState.skipIntroEnabled,
     ) {
         skipIntervals = emptyList()
+        contentEndIntervals = emptyList()
+        apiSkipIntervals = emptyList()
+        clearChapterSkipState()
         autoSkippedIntervals.clear()
         lastManualSkipSeekPositions = null
         activeSkipInterval = null
@@ -599,20 +606,36 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
         val season = activeSeasonNumber
         val episode = activeEpisodeNumber
         val vid = activeVideoId
+        val isMovie = (contentType ?: parentMetaType).equals("movie", ignoreCase = true)
+
+        // The credits marker is resolved whether or not the skip buttons are on, because it also tells
+        // the tracker where the content ends. The repository caches the answer, so with skipping on
+        // this is the request the skip button makes anyway, not a second one.
+        launch {
+            contentEndIntervals = resolveCreditsMarkerIntervals(isMovie = isMovie, vid = vid)
+        }
+
         if (!playerSettingsUiState.skipIntroEnabled) return@LaunchedEffect
-        if ((contentType ?: parentMetaType).equals("movie", ignoreCase = true)) {
-            skipIntervals = SkipIntroRepository.getMovieSkipIntervals(parentMetaId, vid)
+        if (isMovie) {
+            val api = SkipIntroRepository.getMovieSkipIntervals(parentMetaId, vid)
+            apiSkipIntervals = api
+            recomputeMergedSkipIntervals()
             return@LaunchedEffect
         }
         if (season == null || episode == null || vid == null) return@LaunchedEffect
 
+        // Skip intervals come from remote providers: pointless to look them up without a network.
+        if (isNetworkOffline()) return@LaunchedEffect
+
         launch {
+            // Bounded so a slow provider never stalls the player.
+            val intervals = withTimeoutOrNull(SKIP_INTERVAL_RESOLVE_TIMEOUT_MS) {
             val imdbFromContent = parentMetaId.takeIf { it.startsWith("tt") }
                 ?: (metaUiState.meta ?: playerMeta)
                     ?.takeIf { it.id == parentMetaId }
                     ?.imdbId
                     ?.takeIf { it.startsWith("tt") }
-            val intervals = when {
+            when {
                 vid.startsWith("mal:") -> {
                     val malId = vid.removePrefix("mal:").substringBefore(':')
                     SkipIntroRepository.getSkipIntervalsForMal(malId = malId, episode = episode, imdbId = imdbFromContent, imdbSeason = season, imdbEpisode = episode)
@@ -627,7 +650,9 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
                     episode = episode,
                 )
             }
-            skipIntervals = intervals
+            }
+            apiSkipIntervals = intervals ?: return@launch
+            recomputeMergedSkipIntervals()
         }
     }
 
@@ -861,6 +886,57 @@ private fun PlayerScreenRuntime.BindPlayerMetadataAndSkipEffects() {
 
     LaunchedEffect(stillWatchingCountdown != null, playbackSnapshot.isPlaying) {
         onStillWatchingPlaybackChanged(playbackSnapshot.isPlaying)
+    }
+}
+
+/**
+ * Resolves the credits marker of the current item for the tracker, without regard for the skip
+ * buttons: a playback that reached the credits is over, whatever the skip settings say. The repository
+ * caches the answer, so with skipping on this is the same request the skip button makes, not a second
+ * one.
+ */
+private suspend fun PlayerScreenRuntime.resolveCreditsMarkerIntervals(
+    isMovie: Boolean,
+    vid: String?,
+): List<SkipInterval> {
+    if (isMovie) {
+        return SkipIntroRepository.getMovieSkipIntervals(
+            contentId = parentMetaId,
+            videoId = vid,
+            requireSkipIntroEnabled = false,
+        )
+    }
+    val season = activeSeasonNumber
+    val episode = activeEpisodeNumber
+    if (season == null || episode == null || vid == null) return emptyList()
+    val imdbFromContent = parentMetaId.takeIf { it.startsWith("tt") }
+        ?: (metaUiState.meta ?: playerMeta)
+            ?.takeIf { it.id == parentMetaId }
+            ?.imdbId
+            ?.takeIf { it.startsWith("tt") }
+    return when {
+        vid.startsWith("mal:") -> SkipIntroRepository.getSkipIntervalsForMal(
+            malId = vid.removePrefix("mal:").substringBefore(':'),
+            episode = episode,
+            requireSkipIntroEnabled = false,
+            imdbId = imdbFromContent,
+            imdbSeason = season,
+            imdbEpisode = episode,
+        )
+        vid.startsWith("kitsu:") -> SkipIntroRepository.getSkipIntervalsForKitsu(
+            kitsuId = vid.removePrefix("kitsu:").substringBefore(':'),
+            episode = episode,
+            requireSkipIntroEnabled = false,
+            imdbId = imdbFromContent,
+            imdbSeason = season,
+            imdbEpisode = episode,
+        )
+        else -> SkipIntroRepository.getSkipIntervals(
+            imdbId = vid.substringBefore(':').takeIf { it.startsWith("tt") },
+            season = season,
+            episode = episode,
+            requireSkipIntroEnabled = false,
+        )
     }
 }
 

@@ -2,6 +2,9 @@ package com.nuvio.app.features.player
 
 import com.nuvio.app.features.watching.application.WatchingState
 import com.nuvio.app.features.home.MetaPreview
+import com.nuvio.app.features.player.skip.creditsStartSeconds
+import androidx.compose.runtime.setValue
+import com.nuvio.app.features.tracking.TrackingScrobbleCoordinator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -9,7 +12,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -19,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.layout.onSizeChanged
+import com.nuvio.app.features.player.seekpreview.doneReason
+import com.nuvio.app.features.player.seekpreview.landingFor
 import com.nuvio.app.features.player.seekpreview.rememberSeekPreviewController
 import com.nuvio.app.features.player.skip.PlayerNextEpisodeRules
 import com.nuvio.app.core.logging.InAppLogger
@@ -290,7 +296,37 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         val playerSurfaceSourceUrl = if (isP2pPlaybackActive) p2pResolvedSourceUrl else activePlaybackSourceUrl
         val playbackKey = activePlaybackKey
         val initialPositionRequestKey = currentInitialPositionRequestKey()
-        if (playerSurfaceSourceUrl != null) {
+
+        val resolvedAutoEngineState = remember(sourcePlaybackKey) {
+            mutableStateOf<AndroidPlaybackEngine?>(null)
+        }
+        if (!initialLoadCompleted || resolvedAutoEngineState.value == null) {
+            resolvedAutoEngineState.value = resolveAutoPlaybackEngine(
+                playbackEngineSetting = playerSettingsUiState.androidPlaybackEngine,
+                videoId = activeVideoId,
+                streamFilename = activeTorrentFilename ?: activeStreamFilename,
+                streamName = activeStreamTitle,
+                streamDescription = activeStreamSubtitle,
+                contentTitle = title,
+                genres = playerMeta?.genres.orEmpty(),
+                country = playerMeta?.country,
+            )
+        }
+        val resolvedAutoEngine = resolvedAutoEngineState.value
+
+        var trackersPrepared by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            val media = currentTrackingMedia()
+            if (media.hasResolvableIdentity) {
+                TrackingScrobbleCoordinator.preparePlayback(
+                    media = media,
+                    progressPercent = ((initialProgressFraction ?: 0f) * 100f).toDouble(),
+                )
+            }
+            trackersPrepared = true
+        }
+
+        if (playerSurfaceSourceUrl != null && trackersPrepared) {
             key(playbackKey) {
                 val active = remember { mutableStateOf(true) }
                 DisposableEffect(Unit) {
@@ -305,25 +341,6 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         InAppLogger.info("Player", "Surface detached runtime=${this@RenderPlayerRuntimeUi.hashCode()}")
                     }
                 }
-                // Genres/country come from metadata that can load after first composition, so
-                // the resolution re-runs while the source is still loading; once playback has
-                // loaded the engine is frozen, because a late metadata update must never
-                // restart a playing stream.
-                val resolvedAutoEngineState =
-                    remember(playbackKey.copy(playbackEngine = null)) { mutableStateOf<AndroidPlaybackEngine?>(null) }
-                if (!initialLoadCompleted || resolvedAutoEngineState.value == null) {
-                    resolvedAutoEngineState.value = resolveAutoPlaybackEngine(
-                        playbackEngineSetting = playerSettingsUiState.androidPlaybackEngine,
-                        videoId = activeVideoId,
-                        streamFilename = activeTorrentFilename ?: activeStreamFilename,
-                        streamName = activeStreamTitle,
-                        streamDescription = activeStreamSubtitle,
-                        contentTitle = title,
-                        genres = playerMeta?.genres.orEmpty(),
-                        country = playerMeta?.country,
-                    )
-                }
-                val resolvedAutoEngine = resolvedAutoEngineState.value
                 // Failover and manual switches are scoped to one source: a new source re-arms
                 // the failover and clears the previous engine choice. Keyed on the source, not
                 // on the full playbackKey, which includes the engine override — an effect keyed
@@ -491,10 +508,31 @@ private fun PlayerScreenRuntime.RenderPlayerControls(isEpisode: Boolean) {
                 activeTorrentInfoHash == null
         },
         headers = activeSourceHeaders,
+        // Whole-movie seek-bar pictures live as long as this movie/episode's remembered link.
+        contentKey = activeVideoId?.let { videoId ->
+            com.nuvio.app.features.streams.StreamLinkCacheRepository.contentKey(
+                type = contentType ?: parentMetaType,
+                videoId = videoId,
+                parentMetaId = parentMetaId,
+                season = activeSeasonNumber,
+                episode = activeEpisodeNumber,
+            )
+        },
     )
+    // The background pictures pause while the app isn't in front.
+    val seekPreviewLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val seekPreviewLifecycleState by seekPreviewLifecycle.currentStateFlow.collectAsState()
+    LaunchedEffect(seekPreview, seekPreviewLifecycleState) {
+        seekPreview?.appActive = seekPreviewLifecycleState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+    }
     val seekPreviewHasDuration by remember(seekPreview) { derivedStateOf { playbackSnapshot.durationMs > 0L } }
     LaunchedEffect(seekPreview, seekPreviewHasDuration) {
         if (seekPreviewHasDuration) seekPreview?.warmUpFeed(playbackSnapshot.positionMs, playbackSnapshot.durationMs)
+    }
+    // Re-centre the background pictures when playback moves (resume, a jump, or watching on).
+    val seekPreviewPlayingHalfMinute by remember(seekPreview) { derivedStateOf { playbackSnapshot.positionMs / 30_000L } }
+    LaunchedEffect(seekPreview, seekPreviewPlayingHalfMinute) {
+        seekPreview?.playingAt(playbackSnapshot.positionMs)
     }
     LaunchedEffect(seekPreview, playbackSnapshot.isLoading) {
         seekPreview?.playbackBuffering = playbackSnapshot.isLoading
@@ -521,6 +559,45 @@ private fun PlayerScreenRuntime.RenderPlayerControls(isEpisode: Boolean) {
         NuvioEnhancedSettingsRepository.ensureLoaded()
         NuvioEnhancedSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
+    // Live TV channel artwork is not a title logo; retain the program title text instead.
+    val playerTitleLogo = if (isLiveTvPlayback) null else logo
+    val showPlayerTitleLogo = playerSettingsUiState.showPlayerTitleLogo && !isLiveTvPlayback
+    LaunchedEffect(folded) {
+        if (folded) {
+            controlsVisible = true
+            showParentalGuide = false
+        }
+    }
+    // After letting go of the seek bar, the chosen picture covers the old frame until the video
+    // has really got there (the stream can take a second or two to load the new spot).
+    var seekLanding by remember(seekPreview) {
+        mutableStateOf<com.nuvio.app.features.player.seekpreview.SeekLanding?>(null)
+    }
+    LaunchedEffect(seekLanding) {
+        val landing = seekLanding ?: return@LaunchedEffect
+        var sawLoading = false
+        while (true) {
+            delay(50)
+            if (isScrubbingTimeline || errorMessage != null) {
+                InAppLogger.info("Player/SeekPreview", "landing cover removed: ${if (errorMessage != null) "playback error" else "dragging again"}")
+                break
+            }
+            val snapshot = playbackSnapshot
+            if (snapshot.isLoading) sawLoading = true
+            val reason = landing.doneReason(snapshot.positionMs, snapshot.isPlaying, snapshot.isLoading, sawLoading)
+            if (reason != null) {
+                InAppLogger.info(
+                    "Player/SeekPreview",
+                    "landing cover removed after ${landing.started.elapsedNow().inWholeMilliseconds} ms at " +
+                        "${snapshot.positionMs / 1000}s (asked ${landing.targetMs / 1000}s): $reason" +
+                        if (sawLoading) ", stream was loading" else "",
+                )
+                break
+            }
+        }
+        if (seekLanding === landing) seekLanding = null
+    }
+    com.nuvio.app.features.player.seekpreview.SeekPreviewLandingCover(seekLanding, Modifier.fillMaxSize())
     AnimatedVisibility(
         visible = (controlsVisible || showParentalGuide) && !playerControlsLocked && !isInPip,
         enter = fadeIn(),
@@ -531,6 +608,19 @@ private fun PlayerScreenRuntime.RenderPlayerControls(isEpisode: Boolean) {
         val shownBeforeExit = remember { booleanArrayOf(controlsVisible) }
         if (!controlsFadingOut) shownBeforeExit[0] = controlsVisible
         val displayedPositionMs = scrubbingPositionMs ?: playbackSnapshot.positionMs
+        // The video dims a little while you drag the bar, so the preview stands out.
+        val scrubDim by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (isScrubbingTimeline && seekPreview != null) 0.25f else 0f,
+            animationSpec = androidx.compose.animation.core.tween(180),
+            label = "scrubDim",
+        )
+        if (scrubDim > 0f) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = scrubDim)),
+            )
+        }
         val orientationToggleSupported = rememberPlayerOrientationToggleSupported()
         val portraitPlayback by PlayerOrientationPreference.portrait.collectAsStateWithLifecycle()
         val pipAvailable = isIos && playerSettingsUiState.miniPlayerEnabled &&
@@ -731,6 +821,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(isEpisode: Boolean) {
                             season = activeSeasonNumber,
                             episode = activeEpisodeNumber,
                             episodeTitle = activeEpisodeTitle,
+                            contentEndSeconds = contentEndIntervals.creditsStartSeconds(),
                         ),
                     )
                 }
@@ -774,6 +865,16 @@ private fun PlayerScreenRuntime.RenderPlayerControls(isEpisode: Boolean) {
                     isScrubbingTimeline = false
                     scrubbingPositionMs = null
                 } else {
+                    seekLanding = seekPreview?.landingFor(targetMs).also { landing ->
+                        InAppLogger.info(
+                            "Player/SeekPreview",
+                            "let go at ${targetMs / 1000}s: " + if (landing != null) {
+                                "showing the chosen picture until the video gets there"
+                            } else {
+                                "no picture close enough to show while it loads"
+                            },
+                        )
+                    }
                     finishTimelineScrub(targetMs)
                     playerController?.seekTo(targetMs)
                     scheduleProgressSyncAfterSeek()

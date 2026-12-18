@@ -246,6 +246,7 @@ fun TabletDetailHero(
     showOverview: Boolean,
     showOverallRatings: Boolean,
     isMdbListActive: Boolean,
+    ratingOrder: List<String> = emptyList(),
     horizontalPadding: Dp,
     viewportHeight: Dp,
     heroTrailerSourceUrl: String?,
@@ -320,13 +321,11 @@ fun TabletDetailHero(
                 ) {
                     Column {
                         Spacer(modifier = Modifier.height(space.s12))
-                        Box(modifier = Modifier.widthIn(max = 520.dp)) {
-                            DetailRatingsRow(
-                                ratings = meta.externalRatings,
-                                horizontalScrollPadding = 0.dp,
-                                onClick = null,
-                            )
-                        }
+                        DetailRatingsRow(
+                            ratings = meta.externalRatings,
+                            modifier = Modifier.widthIn(max = 520.dp),
+                            ratingOrder = ratingOrder,
+                        )
                     }
                 }
             }

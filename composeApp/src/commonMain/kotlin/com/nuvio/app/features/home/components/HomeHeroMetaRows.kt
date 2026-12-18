@@ -42,6 +42,7 @@ internal fun HomeHeroMetaRows(
     showMdbListRatings: Boolean,
     compactMetadata: Boolean = false,
     ratingsAboveMetadata: Boolean = false,
+    ratingOrder: List<String> = emptyList(),
 ) {
     val type = item.type.trim().lowercase()
     val isSeries = type == "series" || type == "tv"
@@ -135,6 +136,7 @@ internal fun HomeHeroMetaRows(
             RatingsRow(
                 ratings = ratings,
                 maxItems = HERO_RATINGS_LIMIT,
+                order = ratingOrder,
             )
         }
     }
