@@ -763,6 +763,26 @@ object TmdbMetadataService {
         )
     }
 
+    // Logo-only lookup for the player title artwork: reuses the enrichment
+    // cache and respects the TMDB artwork setting, without episode fetches.
+    suspend fun fetchLogo(
+        type: String,
+        id: String,
+        fallbackImdbId: String? = null,
+        settings: TmdbSettings,
+    ): String? {
+        if (!settings.enabled || !settings.useArtwork) return null
+        val tmdbType = normalizeMetaType(type)
+        val tmdbId = TmdbService.ensureTmdbId(id, tmdbType, fallbackImdbId = fallbackImdbId)
+            ?: return null
+        return fetchEnrichment(
+            tmdbId = tmdbId,
+            mediaType = tmdbType,
+            language = settings.language,
+            settings = settings,
+        )?.logo?.takeIf { it.isNotBlank() }
+    }
+
     suspend fun fetchStandaloneMeta(
         type: String,
         id: String,

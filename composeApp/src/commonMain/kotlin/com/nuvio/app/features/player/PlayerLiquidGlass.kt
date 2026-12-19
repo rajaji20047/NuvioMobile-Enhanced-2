@@ -43,7 +43,7 @@ internal val PlayerGlassTint = Color(0xFF101014).copy(alpha = 0.52f)
 internal val PlayerGlassBlur: Dp = 6.dp
 
 /** Near-clear: a faint white sheen instead of a dark fill. */
-internal val PlayerGlassSurfaceTint = Color.White.copy(alpha = 0.05f)
+internal val PlayerGlassSurfaceTint = Color.White.copy(alpha = 0.10f)
 
 /**
  * How strongly the blurred video copy is drawn inside the glass. Below 1 the live video shows through,
@@ -52,7 +52,7 @@ internal val PlayerGlassSurfaceTint = Color.White.copy(alpha = 0.05f)
 internal const val PlayerGlassBackdropOpacity = 0.55f
 
 /** Used when there is no live backdrop (Android < 12, protected/DRM video, glass turned off). */
-internal val PlayerGlassFallback = Color.White.copy(alpha = 0.08f)
+internal val PlayerGlassFallback = Color.White.copy(alpha = 0.16f)
 
 /** Hairline rim that sells the glass edge on top of Kyant's highlight. */
 internal val PlayerGlassRim = Color.White.copy(alpha = 0.22f)
@@ -92,6 +92,7 @@ internal fun Modifier.playerLiquidGlass(
         withHighlight = true,
         withShadow = false,
         backdropOpacity = backdropOpacity,
+        ignoreGlassUiTheme = true,
     )
     return if (rim) glass.border(0.75.dp, PlayerGlassRim, shape) else glass
 }

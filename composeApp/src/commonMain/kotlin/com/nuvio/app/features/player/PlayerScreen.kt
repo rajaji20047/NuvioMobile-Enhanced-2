@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.nuvio.app.features.party.PartyMedia
+import com.nuvio.app.features.tmdb.TmdbMetadataService
+import com.nuvio.app.features.tmdb.TmdbSettingsRepository
 
 @Composable
 fun PlayerScreen(
@@ -68,11 +70,25 @@ fun PlayerScreen(
         parentMetaType,
         parentMetaId,
     ) {
-        if (value != null || parentMetaType in PlayerLogoLookupSkippedTypes) return@produceState
+        if (value != null || parentMetaType in PlayerLogoLookupSkippedTypes ||
+            parentMetaId.startsWith("local:")
+        ) return@produceState
+        // No logo network work while the title-logo setting is off.
+        if (!PlayerSettingsRepository.uiState.value.showPlayerTitleLogo) return@produceState
         val lookup = runCatching {
             MetaDetailsRepository.fetchLightweight(type = parentMetaType, id = parentMetaId)
         }.getOrNull()
-        value = (lookup as? MetaLookupOutcome.Loaded)?.meta?.logo?.takeIf { it.isNotBlank() }
+        val meta = (lookup as? MetaLookupOutcome.Loaded)?.meta
+        value = meta?.logo?.takeIf { it.isNotBlank() }
+            ?: runCatching {
+                TmdbSettingsRepository.ensureLoaded()
+                TmdbMetadataService.fetchLogo(
+                    type = parentMetaType,
+                    id = parentMetaId,
+                    fallbackImdbId = meta?.imdbId,
+                    settings = TmdbSettingsRepository.snapshot(),
+                )
+            }.getOrNull()
     }
     PlayerScreenContent(
         PlayerScreenArgs(
@@ -124,4 +140,4 @@ fun PlayerScreen(
     )
 }
 
-private val PlayerLogoLookupSkippedTypes = setOf("tv", "channel")
+private val PlayerLogoLookupSkippedTypes = setOf("tv", "channel", "cloud", "live")

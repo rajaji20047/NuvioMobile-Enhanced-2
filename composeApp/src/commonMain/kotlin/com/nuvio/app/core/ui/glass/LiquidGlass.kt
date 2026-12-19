@@ -60,11 +60,19 @@ object LiquidGlassSettings {
 
     val enabled: Boolean
         get() = userChoice ?: !glassUiActive
+
+    // Player control glass has its own toggle, so the Glass UI theme must not
+    // suppress it; only an explicit Liquid Glass Effects OFF choice does.
+    val playerEnabled: Boolean
+        get() = userChoice != false
 }
 
 fun isLiquidGlassAvailable(): Boolean = isRenderEffectSupported()
 
 fun isLiquidGlassSupported(): Boolean = LiquidGlassSettings.enabled && isLiquidGlassAvailable()
+
+fun isPlayerLiquidGlassSupported(): Boolean =
+    LiquidGlassSettings.playerEnabled && isLiquidGlassAvailable()
 
 fun isLiquidRefractionSupported(): Boolean = isRuntimeShaderSupported()
 
@@ -279,8 +287,11 @@ internal fun Modifier.liquidGlassSurface(
     withShadow: Boolean = false,
     fallbackBrush: Brush? = null,
     backdropOpacity: Float = 1f,
+    ignoreGlassUiTheme: Boolean = false,
 ): Modifier =
-    if (backdrop == null || !isLiquidGlassSupported()) {
+    if (backdrop == null ||
+        !(if (ignoreGlassUiTheme) isPlayerLiquidGlassSupported() else isLiquidGlassSupported())
+    ) {
         val staticGlass = clip(shape).composed { appGlassBackdrop(shape) }
         if (fallbackBrush != null) staticGlass.background(fallbackBrush) else staticGlass.background(fallback)
     } else {
@@ -345,6 +356,7 @@ internal fun Modifier.ambientLiquidGlass(
     fallbackBrush: Brush? = null,
     backdropOpacity: Float = 1f,
     staticFromBackdrop: Boolean = false,
+    ignoreGlassUiTheme: Boolean = false,
 ): Modifier {
     val backdrop = LocalLiquidGlassBackdrop.current
     val host = backdrop as? LiquidGlassBackdropHost
@@ -371,6 +383,7 @@ internal fun Modifier.ambientLiquidGlass(
         withShadow = withShadow,
         fallbackBrush = fallbackBrush,
         backdropOpacity = backdropOpacity,
+        ignoreGlassUiTheme = ignoreGlassUiTheme,
     )
 }
 

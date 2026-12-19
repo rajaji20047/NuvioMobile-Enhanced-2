@@ -51,7 +51,7 @@ import nuvio.composeapp.generated.resources.compose_player_tba
 import org.jetbrains.compose.resources.stringResource
 import com.nuvio.app.core.ui.background.LocalAppGlass
 import com.nuvio.app.core.ui.glass.LocalLiquidGlassBackdrop
-import com.nuvio.app.core.ui.glass.isLiquidGlassSupported
+import com.nuvio.app.core.ui.glass.isPlayerLiquidGlassSupported
 
 @Composable
 internal fun PlayerScreenContent(args: PlayerScreenArgs) {
@@ -227,7 +227,7 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
         }
         CompositionLocalProvider(
             LocalLiquidGlassBackdrop provides rememberVideoFrameBackdrop(
-                enabled = !runtime.isMiniPresentation && isLiquidGlassSupported() && !hdrVideo,
+                enabled = !runtime.isMiniPresentation && isPlayerLiquidGlassSupported() && !hdrVideo,
             ),
             LocalPlayerControlGlassEnabled provides playerSettingsUiState.playerControlGlassEnabled,
             LocalPlayerAvoidDisplayCutout provides playerSettingsUiState.avoidDisplayCutout,
