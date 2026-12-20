@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.app.features.player.AndroidPlaybackEngine
 import com.nuvio.app.features.player.PlaybackMemoryInfo
 import com.nuvio.app.features.player.PlayerSettingsRepository
@@ -23,6 +25,7 @@ internal fun PlaybackBufferSettings(
     settings: PlayerSettingsUiState,
 ) {
     val exoOptionsEnabled = !settings.externalPlayerEnabled && settings.androidPlaybackEngine != AndroidPlaybackEngine.Libmpv
+    val enhancedSettings by NuvioEnhancedSettingsRepository.uiState.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(if (isTablet) 18.dp else 12.dp)) {
         SettingsSection(
             title = stringResource(Res.string.settings_playback_page_buffer),
@@ -54,6 +57,15 @@ internal fun PlaybackBufferSettings(
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     isTablet = isTablet,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_playback_android_memory_safe_buffer),
+                    description = stringResource(Res.string.settings_playback_android_memory_safe_buffer_description),
+                    checked = enhancedSettings.androidMemorySafeBufferEnabled,
+                    enabled = exoOptionsEnabled,
+                    isTablet = isTablet,
+                    onCheckedChange = NuvioEnhancedSettingsRepository::setAndroidMemorySafeBufferEnabled,
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
