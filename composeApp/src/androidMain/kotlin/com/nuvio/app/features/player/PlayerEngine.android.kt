@@ -1715,12 +1715,12 @@ private fun ExoPlayerSurface(
                         }
                     }
 
-                    if (sidecarController.canAttachAddonSubtitleViaLibass(url, useLibass, canRenderExternalTrack)) {
                     val canRenderExternalTrack = canRenderLibassExternalTrack(
                         libassRenderMode = latestLibassRenderMode.value,
                         tunnelingEnabled = latestTunnelingEnabled.value,
                         hasActiveAssVideoEffect = videoEffectsNeeded,
                     )
+                    if (sidecarController.canAttachAddonSubtitleViaLibass(url, useLibass, canRenderExternalTrack)) {
                         Log.d(TAG, "setSubtitleUri: using libass external track for url=${url.redactedForLogs()}")
                         sidecarController.stopSidecarAddonSubtitle(clearView = true)
                         val headers = externalSubtitles.firstOrNull { it.url == url }?.headers.orEmpty()

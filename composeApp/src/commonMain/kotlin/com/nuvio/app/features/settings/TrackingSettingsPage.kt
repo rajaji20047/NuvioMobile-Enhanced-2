@@ -59,6 +59,7 @@ import com.nuvio.app.features.trakt.TraktContinueWatchingDaysOptions
 import com.nuvio.app.features.trakt.normalizeTraktContinueWatchingDaysCap
 import com.nuvio.app.features.watchprogress.WatchProgressSourceCoordinator
 import com.nuvio.app.features.wetrakr.WeTrakrTracker
+import com.nuvio.app.features.publicmetadb.PublicMetaDbTracker
 import kotlinx.coroutines.launch
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.settings_tracking_in_app_rating
@@ -68,6 +69,8 @@ import nuvio.composeapp.generated.resources.settings_tracking_ratings_section
 import nuvio.composeapp.generated.resources.tracking_source_mdblist
 import nuvio.composeapp.generated.resources.tracking_source_anilist
 import nuvio.composeapp.generated.resources.tracking_source_wetrakr
+import nuvio.composeapp.generated.resources.tracking_source_publicmetadb
+import nuvio.composeapp.generated.resources.settings_publicmetadb_library_description
 import nuvio.composeapp.generated.resources.settings_wetrakr_library_description
 import nuvio.composeapp.generated.resources.settings_wetrakr_progress_description
 import nuvio.composeapp.generated.resources.settings_anilist_library_description
@@ -317,12 +320,14 @@ private fun TrackingDataSources(
     val mdblistConnected by remember { MdbListTracker.ensureLoaded(); MdbListTracker.isAuthenticated }.collectAsStateWithLifecycle()
     val anilistConnected by remember { AniListTracker.ensureLoaded(); AniListTracker.isAuthenticated }.collectAsStateWithLifecycle()
     val wetrakrConnected by remember { WeTrakrTracker.ensureLoaded(); WeTrakrTracker.isAuthenticated }.collectAsStateWithLifecycle()
+    val publicMetaDbConnected by remember { PublicMetaDbTracker.ensureLoaded(); PublicMetaDbTracker.isAuthenticated }.collectAsStateWithLifecycle()
     val connectedProviders = buildSet {
         if (traktConnected) add(TrackingProviderId.TRAKT)
         if (simklConnected) add(TrackingProviderId.SIMKL)
         if (mdblistConnected) add(TrackingProviderId.MDBLIST)
         if (anilistConnected) add(TrackingProviderId.ANILIST)
         if (wetrakrConnected) add(TrackingProviderId.WETRAKR)
+        if (publicMetaDbConnected) add(TrackingProviderId.PUBLICMETADB)
     }
     val effectiveLibrarySource = effectiveLibrarySourceMode(settingsUiState.librarySourceMode) { provider ->
         provider in connectedProviders
@@ -412,7 +417,7 @@ private fun TrackingDataSources(
             title = stringResource(Res.string.trakt_library_source_dialog_title),
             subtitle = stringResource(Res.string.trakt_library_source_dialog_subtitle),
             selectedValue = effectiveLibrarySource,
-            options = librarySourceOptions(traktConnected, simklConnected, mdblistConnected, anilistConnected, wetrakrConnected),
+            options = librarySourceOptions(traktConnected, simklConnected, mdblistConnected, anilistConnected, wetrakrConnected, publicMetaDbConnected),
             onSelected = TrackingSettingsRepository::setLibrarySourceMode,
             onDismiss = { activePickerName = null },
         )
@@ -764,6 +769,7 @@ internal fun librarySourceModeLabel(source: LibrarySourceMode): String = when (s
     LibrarySourceMode.MDBLIST -> stringResource(Res.string.tracking_source_mdblist)
     LibrarySourceMode.ANILIST -> stringResource(Res.string.tracking_source_anilist)
     LibrarySourceMode.WETRAKR -> stringResource(Res.string.tracking_source_wetrakr)
+    LibrarySourceMode.PUBLICMETADB -> stringResource(Res.string.tracking_source_publicmetadb)
 }
 
 @Composable

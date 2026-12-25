@@ -663,6 +663,7 @@ internal fun HomeHeroSection(
                                             compactHeroMetadata = compactHeroMetadata,
                                             ratingsAboveMetadata = ratingsAboveMetadata,
                                             ratingOrder = ratingOrder,
+                                            onItemClick = onItemClick,
                                         )
                                     }
                                     }
@@ -855,6 +856,7 @@ private fun HeroContentBlock(
     compactHeroMetadata: Boolean = false,
     ratingsAboveMetadata: Boolean = false,
     ratingOrder: List<String>,
+    onItemClick: ((MetaPreview) -> Unit)? = null,
 ) {
     var logoLoadError by remember(item.type, item.id, item.logo) {
         mutableStateOf(false)

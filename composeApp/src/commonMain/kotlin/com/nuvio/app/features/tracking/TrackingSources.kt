@@ -42,6 +42,7 @@ val LibrarySourceMode.providerId: TrackingProviderId?
         LibrarySourceMode.MDBLIST -> TrackingProviderId.MDBLIST
         LibrarySourceMode.ANILIST -> TrackingProviderId.ANILIST
         LibrarySourceMode.WETRAKR -> TrackingProviderId.WETRAKR
+        LibrarySourceMode.PUBLICMETADB -> TrackingProviderId.PUBLICMETADB
     }
 
 fun effectiveWatchProgressSource(
