@@ -91,7 +91,6 @@ import com.nuvio.app.core.ui.focusedAlignment
 import com.nuvio.app.core.ui.rememberBackdropFocusState
 import com.nuvio.app.core.ui.revealAlpha
 import com.nuvio.app.core.ui.heroStretchHeight
-import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.ScreenActivityEffect
 import com.nuvio.app.core.ui.heroStretchZoom
 import com.nuvio.app.features.details.HeroTrailerAudioState
@@ -664,7 +663,6 @@ internal fun HomeHeroSection(
                                             compactHeroMetadata = compactHeroMetadata,
                                             ratingsAboveMetadata = ratingsAboveMetadata,
                                             ratingOrder = ratingOrder,
-                                            onItemClick = onItemClick,
                                         )
                                     }
                                     }
@@ -857,7 +855,6 @@ private fun HeroContentBlock(
     compactHeroMetadata: Boolean = false,
     ratingsAboveMetadata: Boolean = false,
     ratingOrder: List<String>,
-    onItemClick: ((MetaPreview) -> Unit)?,
 ) {
     var logoLoadError by remember(item.type, item.id, item.logo) {
         mutableStateOf(false)
@@ -892,11 +889,7 @@ private fun HeroContentBlock(
         } else {
             Text(
                 text = item.name,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = onItemClick != null) {
-                        onItemClick?.invoke(item)
-                    },
+                modifier = Modifier.fillMaxWidth(),
                 style = if (layout.isTablet) {
                     MaterialTheme.typography.displaySmall
                 } else {

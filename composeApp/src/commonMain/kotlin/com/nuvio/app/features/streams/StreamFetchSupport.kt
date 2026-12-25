@@ -457,6 +457,7 @@ internal fun PluginRuntimeResult.toStreamItem(
         url = url,
         infoHash = infoHash,
         sourceName = provider?.takeIf { it.isNotBlank() } ?: scraper.name,
+        addonLogo = scraper.logo?.trim()?.takeIf { it.isNotEmpty() },
         addonName = addonName,
         addonId = addonId,
         streamType = normalizeStreamType(type),

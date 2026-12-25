@@ -3,6 +3,8 @@ package com.nuvio.app.features.discord
 import platform.Foundation.NSUserDefaults
 
 internal actual object DiscordRpcStorage {
+    actual fun isReady(): Boolean = true
+
     private const val settingsKey = "discord_rpc_settings_payload"
     private const val userKey = "discord_rpc_user_payload"
 
