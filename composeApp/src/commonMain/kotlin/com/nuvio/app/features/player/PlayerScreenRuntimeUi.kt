@@ -1319,7 +1319,7 @@ private fun PlayerScreenRuntime.RenderPlayerModals() {
             val targetMs = chapter.startMs.coerceAtLeast(0L)
             finishTimelineScrub(targetMs)
             playerController?.seekTo(targetMs)
-            scheduleProgressSyncAfterSeek()
+            scheduleProgressSyncAfterSeek(targetMs)
             showChaptersPanel = false
             controlsVisible = true
         },
