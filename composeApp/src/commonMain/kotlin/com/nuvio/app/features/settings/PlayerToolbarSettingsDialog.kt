@@ -73,6 +73,7 @@ internal val PlayerToolbarButton.labelRes: StringResource
         PlayerToolbarButton.EXTERNAL_PLAYER -> Res.string.streams_open_external_player
         PlayerToolbarButton.PLAYBACK_INFO -> Res.string.compose_player_playback_info
         PlayerToolbarButton.VIDEO_SETTINGS -> Res.string.player_action_video_settings
+        PlayerToolbarButton.SLEEP_TIMER -> Res.string.player_sleep_timer
         PlayerToolbarButton.SUBMIT_INTRO -> Res.string.submit_intro_action
     }
 

@@ -703,6 +703,10 @@ internal fun MainAppContent(
         }
     }
 
+    LaunchedEffect(rootContentReady) {
+        if (ownsAppRuntime && rootContentReady) InAppLogger.info("App/Startup", "home ready")
+    }
+
     LaunchedEffect(appContentGeneration) {
         if (!ownsAppRuntime) return@LaunchedEffect
         InAppLogger.info("App/Runtime", "Starting main app runtime services")
@@ -909,15 +913,17 @@ internal fun MainAppContent(
         ContinueWatchingPreferencesRepository.ensureLoaded()
         ContinueWatchingPreferencesRepository.uiState
     }.collectAsStateWithLifecycle()
+    val launchIntroVisible by LaunchIntroCover.visible.collectAsStateWithLifecycle()
 
     LaunchedEffect(
         initialHomeReady,
         profileSwitchLoading,
         profileState.activeProfile?.profileIndex,
         continueWatchingPreferencesUiState.showResumePromptOnLaunch,
+        launchIntroVisible,
     ) {
         if (!ownsAppRuntime) return@LaunchedEffect
-        if (!initialHomeReady || profileSwitchLoading) return@LaunchedEffect
+        if (!initialHomeReady || profileSwitchLoading || launchIntroVisible) return@LaunchedEffect
         if (resumePromptItem != null) return@LaunchedEffect
         if (currentRoute is StreamRoute || currentRoute is PlayerRoute || currentRoute is PartyRoute) return@LaunchedEffect
         if (continueWatchingPreferencesUiState.showResumePromptOnLaunch) {
@@ -1709,6 +1715,7 @@ internal fun MainAppContent(
         AppUpdaterHost(
             controller = appUpdaterController,
             modifier = Modifier.fillMaxSize(),
+            bannerHidden = isIos && currentRoute is PlayerRoute,
         ) {
             val nativeTabBarOwnsChrome = useNativeNavigation && useNativeTabBar
             val settingsRouteBarVisible = currentRoute is SettingsDestinationRoute && !nativeTabBarOwnsChrome

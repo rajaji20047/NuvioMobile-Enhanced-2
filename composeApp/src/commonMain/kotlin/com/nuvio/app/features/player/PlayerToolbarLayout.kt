@@ -35,6 +35,7 @@ enum class PlayerToolbarButton(val storageId: String) {
     EXTERNAL_PLAYER("external_player"),
     PLAYBACK_INFO("playback_info"),
     VIDEO_SETTINGS("video_settings"),
+    SLEEP_TIMER("sleep_timer"),
     SUBMIT_INTRO("submit_intro"),
     ;
 
@@ -143,6 +144,7 @@ data class PlayerToolbarLayout(
                 PlayerToolbarButton.CAST,
             ).map { PlayerToolbarEntry(it, PlayerToolbarPlacement.BAR) } +
                 listOf(
+                    PlayerToolbarButton.SLEEP_TIMER,
                     PlayerToolbarButton.SOURCES,
                     PlayerToolbarButton.EPISODES,
                     PlayerToolbarButton.RATE,
