@@ -361,6 +361,8 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                     engineFailoverDisarmed = false
                     playbackEngineOverride = null
                 }
+                val animeContentState = remember { mutableStateOf(false) }
+                if (isAnimePlayback && !animeContentState.value) animeContentState.value = true
                 PlatformPlayerSurface(
                     sourceUrl = playerSurfaceSourceUrl,
                     sourceAudioUrl = activeSourceAudioUrl,
