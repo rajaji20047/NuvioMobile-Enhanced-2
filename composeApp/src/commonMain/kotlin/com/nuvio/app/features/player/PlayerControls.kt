@@ -64,6 +64,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.Wifi
@@ -188,6 +189,7 @@ internal fun PlayerControlsShell(
     onEpisodesClick: (() -> Unit)? = null,
     onChaptersClick: (() -> Unit)? = null,
     onLiveChannelsClick: (() -> Unit)? = null,
+    onMatchDetailsClick: (() -> Unit)? = null,
     onDiscTitlesClick: (() -> Unit)? = null,
     qualityLabel: String? = null,
     onQualityClick: (() -> Unit)? = null,
@@ -231,6 +233,8 @@ internal fun PlayerControlsShell(
             partyActive = partyActive,
             onDiscTitlesClick = onDiscTitlesClick,
             onNextEpisodeClick = onNextEpisodeClick,
+            onLiveChannelsClick = onLiveChannelsClick,
+            onMatchDetailsClick = onMatchDetailsClick,
             onTogglePlayback = onTogglePlayback,
             onSeekBack = onSeekBack,
             onSeekForward = onSeekForward,
@@ -498,6 +502,7 @@ internal fun PlayerControlsShell(
                     onEpisodesClick = onEpisodesClick,
                     onChaptersClick = onChaptersClick,
                     onLiveChannelsClick = onLiveChannelsClick,
+                    onMatchDetailsClick = onMatchDetailsClick,
                     qualityLabel = qualityLabel,
                     onQualityClick = onQualityClick,
                     seekPreview = seekPreview,
@@ -595,6 +600,8 @@ internal fun PlayerControlsShell(
                         onEpisodesClick = onEpisodesClick,
                         onChaptersClick = onChaptersClick,
                         onNextEpisodeClick = onNextEpisodeClick,
+                        onLiveChannelsClick = onLiveChannelsClick,
+                        onMatchDetailsClick = onMatchDetailsClick,
                         onSpeedClick = { onSpeedClick?.invoke() },
                         speedPickerVisible = speedPickerVisible,
                         onSpeedSelected = onSpeedSelected,
@@ -1162,6 +1169,7 @@ private fun ProgressControls(
     onEpisodesClick: (() -> Unit)? = null,
     onChaptersClick: (() -> Unit)? = null,
     onLiveChannelsClick: (() -> Unit)? = null,
+    onMatchDetailsClick: (() -> Unit)? = null,
     qualityLabel: String? = null,
     onQualityClick: (() -> Unit)? = null,
     seekPreview: SeekPreviewController? = null,
@@ -1344,6 +1352,15 @@ private fun ProgressControls(
                                                 label = stringResource(Res.string.compose_player_channels),
                                                 icon = Icons.Rounded.Tv,
                                                 onClick = onLiveChannelsClick,
+                                            )
+                                        }
+                                    }
+                                    LegacyBottomButton.MATCH_DETAILS -> {
+                                        if (onMatchDetailsClick != null) {
+                                            PlayerActionPillButton(
+                                                label = stringResource(Res.string.player_match_details),
+                                                icon = Icons.Rounded.Leaderboard,
+                                                onClick = onMatchDetailsClick,
                                             )
                                         }
                                     }

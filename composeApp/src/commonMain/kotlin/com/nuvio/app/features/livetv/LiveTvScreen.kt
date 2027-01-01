@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
-import com.nuvio.app.features.home.PosterShape
 import com.nuvio.app.features.home.MetaPreview
 import com.nuvio.app.core.ui.NuvioToastController
 import nuvio.composeapp.generated.resources.live_tv_refresh_channels_done
@@ -334,6 +333,10 @@ fun LiveTvScreen(
         LiveTvRepository.markChannelWatched(channel)
         onChannelClick(channel)
     }
+    val playListedChannel: (LiveTvChannel) -> Unit = { channel ->
+        LiveTvSportsSessions.forget(channel.id)
+        playChannel(channel)
+    }
 
     // Guide ------------------------------------------------------------------------------------
     val guideChannels = remember(visibleChannels, uiState.epgPrograms, guideWindowStart, uiState.favoriteChannelIds) {
@@ -368,19 +371,7 @@ fun LiveTvScreen(
         nowMillis = epgNowMillis,
     )
     val openSportsAddonEvent: (LiveTvSportsAddonEvent) -> Unit = { addonEvent ->
-        if (addonEvent.opensDetails) {
-            onSportsEventClick(
-                MetaPreview(
-                    id = addonEvent.id,
-                    type = addonEvent.type,
-                    name = addonEvent.name,
-                    poster = addonEvent.poster,
-                    posterShape = if (addonEvent.landscape) PosterShape.Landscape else PosterShape.Poster,
-                ),
-            )
-        } else {
-            onSportsStreamsClick(addonEvent)
-        }
+        LiveTvSportsActions(onEventClick = onSportsEventClick, onStreamsClick = onSportsStreamsClick).openAddonEvent(addonEvent)
     }
 
     // On Demand --------------------------------------------------------------------------------
@@ -700,9 +691,9 @@ fun LiveTvScreen(
                         scrollState = guideScrollState,
                         windowStart = guideWindowStart,
                         nowMillis = epgNowMillis,
-                        onChannelClick = playChannel,
+                        onChannelClick = playListedChannel,
                         onProgramClick = { channel, program ->
-                            if (program.isAiringAt(epgNowMillis)) playChannel(channel) else guideChannelId = channel.id
+                            if (program.isAiringAt(epgNowMillis)) playListedChannel(channel) else guideChannelId = channel.id
                         },
                     )
 
@@ -889,7 +880,7 @@ fun LiveTvScreen(
                 nowMillis = epgNowMillis,
                 onPlayClick = {
                     guideChannelId = null
-                    playAfterSheet { playChannel(guideChannel) }
+                    playAfterSheet { playListedChannel(guideChannel) }
                 },
                 onDismiss = { guideChannelId = null },
             )

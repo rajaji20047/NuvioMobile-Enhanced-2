@@ -29,8 +29,12 @@ import com.nuvio.app.features.streams.StreamBadgeSettingsRepository
 import com.nuvio.app.features.streams.StreamLoadCompletion
 import com.nuvio.app.features.streams.StreamParser
 import com.nuvio.app.features.streams.StreamSearchTargets
-import com.nuvio.app.features.streams.StreamsUiState
 import com.nuvio.app.features.streams.runCatchingUnlessCancelled
+import com.nuvio.app.features.streams.withoutPendingGroups
+import com.nuvio.app.features.streams.StreamsEmptyStateReason
+import com.nuvio.app.features.streams.StreamsUiState
+import com.nuvio.app.features.livetv.LiveTvSportsSession
+import com.nuvio.app.features.livetv.LiveTvSportsSessions
 import com.nuvio.app.features.streams.sortedForGroupedDisplay
 import com.nuvio.app.features.streams.streamAddonInstanceId
 import com.nuvio.app.features.streams.supportsStream
@@ -62,6 +66,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import nuvio.composeapp.generated.resources.*
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.live_tv_section_channels
+import nuvio.composeapp.generated.resources.live_tv_sports_hub_highlights
 import org.jetbrains.compose.resources.getString
 
 /**
@@ -114,6 +121,10 @@ object PlayerStreamsRepository {
         searchTitle: String? = null,
         forceRefresh: Boolean = false,
     ) {
+        LiveTvSportsSessions.find(parentMetaId)?.let { session ->
+            loadSportsSources(session, forceRefresh)
+            return
+        }
         fetchStreams(
             type = type,
             videoId = videoId,
@@ -131,6 +142,32 @@ object PlayerStreamsRepository {
             badgesHolder = { sourceBadges },
             setBadges = { sourceBadges = it },
         )
+    }
+
+    private fun loadSportsSources(session: LiveTvSportsSession, forceRefresh: Boolean) {
+        val requestKey = "sports::${session.event.key}"
+        if (!forceRefresh && sourceRequestKey == requestKey && sourceJob?.isActive == true) return
+        sourceRequestKey = requestKey
+        sourceJob?.cancel()
+        sourceBadges?.cancel()
+        sourceBadges = null
+        sourceJob = scope.launch(Dispatchers.Main.immediate) {
+            session.load(
+                forceRefresh = forceRefresh,
+                channelsName = getString(Res.string.live_tv_section_channels),
+                videosName = getString(Res.string.live_tv_sports_hub_highlights),
+            ) { groups, isLoading ->
+                _sourceState.update { current ->
+                    StreamsUiState(
+                        groups = groups,
+                        activeAddonIds = groups.mapTo(mutableSetOf()) { it.addonId },
+                        selectedFilter = current.selectedFilter?.takeIf { filter -> groups.any { it.addonId == filter } },
+                        isAnyLoading = isLoading,
+                        emptyStateReason = StreamsEmptyStateReason.NoStreamsFound.takeIf { !isLoading && groups.isEmpty() },
+                    )
+                }
+            }
+        }
     }
 
     fun loadEpisodeStreams(

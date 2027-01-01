@@ -79,6 +79,7 @@ actual object PlayerSettingsStorage {
     private const val streamAutoPlayFallbackMaxSourcesKey = "stream_auto_play_fallback_max_sources"
     private const val streamAutoPlayFallbackStartupTimeoutSecondsKey = "stream_auto_play_fallback_startup_timeout_seconds"
     private const val androidAnimeSharpenModeKey = "android_anime_sharpen_mode"
+    private const val androidAnimeModeKey = "android_anime_mode"
     private const val animePresetIndexKey = "anime_preset_index"
     private const val animeAllMediaKey = "anime_all_media"
     private const val iosInterpolationAllMediaKey = "ios_interpolation_all_media"
@@ -987,6 +988,16 @@ actual object PlayerSettingsStorage {
 
     actual fun saveAndroidAnimeSharpenMode(mode: Int) {
         NSUserDefaults.standardUserDefaults.setInteger(mode.toLong(), forKey = ProfileScopedKey.of(androidAnimeSharpenModeKey))
+    }
+
+    actual fun loadAndroidAnimeMode(): Int? {
+        val defaults = NSUserDefaults.standardUserDefaults
+        val key = ProfileScopedKey.of(androidAnimeModeKey)
+        return if (defaults.objectForKey(key) != null) defaults.integerForKey(key).toInt() else null
+    }
+
+    actual fun saveAndroidAnimeMode(mode: Int) {
+        NSUserDefaults.standardUserDefaults.setInteger(mode.toLong(), forKey = ProfileScopedKey.of(androidAnimeModeKey))
     }
 
     actual fun loadNightMode(): String? =

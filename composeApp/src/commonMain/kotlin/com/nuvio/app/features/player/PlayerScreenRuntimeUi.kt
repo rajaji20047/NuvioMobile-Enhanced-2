@@ -182,7 +182,8 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         val shouldInspectHls = activeTorrentInfoHash == null &&
             activeSourceAudioUrl == null &&
             activeSourceUrl.contains(".m3u8", ignoreCase = true)
-        activePlaybackSourceUrl = if (shouldInspectHls) null else activeSourceUrl
+        val waitForQuality = shouldInspectHls && !isLiveSource
+        activePlaybackSourceUrl = if (waitForQuality) null else activeSourceUrl
         playerQualityState = PlayerQualitySelectionState(
             isLoading = shouldInspectHls,
             sourceUrl = activeSourceUrl,
@@ -223,8 +224,13 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                 return@LaunchedEffect
             }
 
-            playerQualityState = resolved
-            activePlaybackSourceUrl = resolved.playbackUrlFor(null) ?: resolvingSourceUrl
+            if (isLiveSource) {
+                playerQualityState = resolved.copy(recommendedVariantId = null)
+                if (selectedPlayerQualityId == null) activePlaybackSourceUrl = resolvingSourceUrl
+            } else {
+                playerQualityState = resolved
+                activePlaybackSourceUrl = resolved.playbackUrlFor(null) ?: resolvingSourceUrl
+            }
             InAppLogger.info(
                 "Player/Quality",
                 "quality state ready variants=${resolved.variants.size} " +
@@ -370,8 +376,9 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                     initialPositionRequestKey = initialPositionRequestKey,
                     resizeMode = resizeMode,
                     playbackEngine = playbackEngineOverride ?: resolvedAutoEngine,
-                    discPlaybackEnabled = !isLiveTvPlayback,
-                    liveStream = isLiveTvPlayback,
+                    animeContent = animeContentState.value,
+                    discPlaybackEnabled = !isLiveTvPlayback && !parentMetaType.equals("live", ignoreCase = true),
+                    liveStream = isLiveSource,
                     controlsVisible = playerSettingsUiState.liftSubtitlesWithControls &&
                         controlsVisible && !playerControlsLocked && !isInPip && fold == null,
                     onInitialPositionHandled = { key, handled ->
@@ -391,13 +398,16 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         refreshAudioTracksIfChanged()
                         if (!snapshot.isLoading) initialLoadCompleted = true
                         if (snapshot.isPlaying && !snapshot.isLoading) UsenetPlayback.onFirstFrame(activeSourceUrl)
-                        if (snapshot.isEnded) {
+                        if (snapshot.isEnded && !trySportsFallbackAfterEnd()) {
                             shouldPlay = false
                             controlsVisible = !playerControlsLocked
                         }
                     },
                     onError = { message ->
                         if (!active.value || playbackKey != activePlaybackKey) return@PlatformPlayerSurface
+                        if (message != null && initialLoadCompleted && trySportsFallbackAfterError(message)) {
+                            return@PlatformPlayerSurface
+                        }
                         if (message != null && tryRefreshExpiredLinkAfterError(message)) {
                             return@PlatformPlayerSurface
                         }
@@ -410,6 +420,9 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
                         // Engine failover is decided here, driven by its own player setting;
                         // the engine's own decoder/MIME retries have already been tried.
                         if (message != null && maybeFailoverPlaybackEngine(resolvedAutoEngine)) {
+                            return@PlatformPlayerSurface
+                        }
+                        if (message != null && trySportsFallbackAfterError(message)) {
                             return@PlatformPlayerSurface
                         }
                         errorMessage = message
@@ -509,7 +522,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(isEpisode: Boolean) {
     val seekPreview = rememberSeekPreviewController(
         url = activePlaybackSourceUrl?.takeIf {
             playerSettingsUiState.seekPreviewEnabled &&
-                !isLiveTvPlayback &&
+                allowsSeekPreview &&
                 activeTorrentInfoHash == null
         },
         headers = activeSourceHeaders,
@@ -523,6 +536,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(isEpisode: Boolean) {
                 episode = activeEpisodeNumber,
             )
         },
+        preparesPictures = !isLiveTvOnDemandPlayback,
     )
     // The background pictures pause while the app isn't in front.
     val seekPreviewLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -779,7 +793,7 @@ private fun PlayerScreenRuntime.RenderPlayerControls(isEpisode: Boolean) {
             } else {
                 null
             },
-            onSourcesClick = if (!isLiveTvPlayback && activeVideoId != null) {
+            onSourcesClick = if ((!isLiveTvPlayback || sportsSession?.hasSources == true) && sourcesVideoId != null) {
                 {
                     openSourcesPanel()
                 }
@@ -797,6 +811,11 @@ private fun PlayerScreenRuntime.RenderPlayerControls(isEpisode: Boolean) {
             onLiveChannelsClick = if (isLiveTvPlayback) {
                 {
                     showLiveChannelsPanel = true
+                }
+            } else null,
+            onMatchDetailsClick = if (sportsSession?.hasMatchDetails == true) {
+                {
+                    openMatchPanel()
                 }
             } else null,
             qualityLabel = playerQualityControlLabel(),
@@ -1114,6 +1133,26 @@ private fun PlayerScreenRuntime.RenderPlayerModals() {
     }
     val snapshotChapters by remember(this) { derivedStateOf { playbackSnapshot.chapters } }
     val snapshotMediaInfoJson by remember(this) { derivedStateOf { playbackSnapshot.mediaInfoJson } }
+    PlayerDiscTitlesPanel(
+        visible = showDiscTitlesPanel && playbackSnapshot.discTitles.size > 1,
+        titles = playbackSnapshot.discTitles,
+        activeIndex = playbackSnapshot.activeDiscTitleIndex,
+        onTitleSelected = { selectDiscTitle(it) },
+        onDismiss = {
+            showDiscTitlesPanel = false
+            controlsVisible = true
+        },
+    )
+    sportsSession?.takeIf { it.hasMatchDetails }?.let { session ->
+        PlayerMatchPanel(
+            visible = showMatchPanel,
+            session = session,
+            onDismiss = {
+                showMatchPanel = false
+                controlsVisible = true
+            },
+        )
+    }
     PlayerScreenModalHosts(
         pendingP2pSwitch = pendingP2pSwitch,
         onPendingP2pSwitchChanged = { pendingP2pSwitch = it },
@@ -1227,9 +1266,12 @@ private fun PlayerScreenRuntime.RenderPlayerModals() {
             controlsVisible = true
         },
         onSourceFilterSelected = PlayerStreamsRepository::selectSourceFilter,
-        onSourceStreamSelected = { stream -> switchToSource(stream) },
+        onSourceStreamSelected = { stream ->
+            resetSportsFallback()
+            switchToSource(stream)
+        },
         onReloadSources = {
-            val vid = activeVideoId
+            val vid = sourcesVideoId
             if (vid != null) {
                 PlayerStreamsRepository.loadSources(
                     type = contentType ?: parentMetaType,

@@ -36,11 +36,11 @@ internal object SubtitleFonts {
         else runCatching { installed().firstOrNull { id in it.legacyIds }?.id }.getOrNull() ?: id
 
     fun import(name: String, bytes: ByteArray): SubtitleFont {
-        require(isSupportedSubtitleFont(name, bytes))
+        subtitleFontProblem(bytes)?.let { throw IllegalArgumentException(it) }
         val fonts = installed()
         val id = subtitleFontId(bytes)
         fonts.firstOrNull { it.id == id }?.let { return it }
-        val font = SubtitleFont(id, name.substringBeforeLast('.').take(80))
+        val font = SubtitleFont(id, subtitleFontName(name))
         SubtitleFontStorage.write(font.id, bytes)
         try {
             requireNotNull(SubtitleFontStorage.fontFamily(font.id))
@@ -121,6 +121,30 @@ internal fun isSupportedSubtitleFont(name: String, bytes: ByteArray): Boolean {
         val length = uint32(offset + 12)
         start <= bytes.size && length <= bytes.size - start
     }
+}
+
+
+private val fontExtension = Regex("""\.(ttf|otf)$""", RegexOption.IGNORE_CASE)
+private val fontSignatures = setOf("00010000", "4f54544f", "74727565")
+
+internal fun subtitleFontName(fileName: String): String =
+    fileName.substringAfterLast('/').replace(fontExtension, "").trim().take(80).ifBlank { "Custom" }
+
+internal fun subtitleFontProblem(bytes: ByteArray): String? {
+    if (bytes.size !in 12..MaxSubtitleFontBytes) return "${bytes.size} bytes is not a usable size"
+    val signature = bytes.take(4).joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+    if (signature !in fontSignatures) return "not a TTF or OTF file (starts with $signature)"
+    fun uint16(offset: Int) = ((bytes[offset].toInt() and 255) shl 8) or (bytes[offset + 1].toInt() and 255)
+    fun uint32(offset: Int): Long = (0..3).fold(0L) { value, i -> (value shl 8) or (bytes[offset + i].toLong() and 255) }
+    val tables = uint16(4)
+    if (tables == 0 || 12L + tables * 16L > bytes.size) return "the file is incomplete"
+    val isComplete = (0 until tables).all { index ->
+        val offset = 12 + index * 16
+        val start = uint32(offset + 8)
+        val length = uint32(offset + 12)
+        start <= bytes.size && length <= bytes.size - start
+    }
+    return if (isComplete) null else "the file is incomplete"
 }
 
 @Composable
